@@ -8159,6 +8159,851 @@ document.addEventListener('pointerdown', () => {
     })();
   </script>
   </script>
+  <!-- ==================== 26. CONVENIENCE STORE PACK V8.2 (편의점 · 헛개수 · 초코에몽 · 아이스크림) ==================== -->
+  <script>
+    (function installConvenienceStorePackV8_2() {
+      if (window.__POCHA_V82_STORE__) return;
+      window.__POCHA_V82_STORE__ = true;
+
+      // 1. 편의점 전용 CSS
+      const storeStyle = document.createElement('style');
+      storeStyle.textContent = `
+        .top-pill-store {
+          background: linear-gradient(90deg, #0ea5e9, #10b981) !important;
+          border-color: #6ee7b7 !important;
+          color: #ffffff !important;
+          box-shadow: 0 0 12px rgba(16, 185, 129, 0.45);
+        }
+        #convenienceStoreOverlay {
+          position: absolute;
+          inset: 0;
+          z-index: 49;
+          background: radial-gradient(circle at 50% 15%, #164e63 0%, #0f172a 65%, #050811 100%);
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          padding: 12px;
+          overflow-y: auto;
+        }
+        .store-interior-card {
+          width: 100%;
+          max-width: 620px;
+          border-radius: 22px;
+          padding: 14px;
+          background: linear-gradient(180deg, rgba(15, 23, 42, 0.96), rgba(9, 14, 28, 0.99));
+          border: 2px solid #34d399;
+          box-shadow: 0 22px 50px rgba(0, 0, 0, 0.9), 0 0 28px rgba(52, 211, 153, 0.22);
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+          max-height: 100%;
+          overflow-y: auto;
+        }
+        .store-neon-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 6px;
+          padding-bottom: 8px;
+          border-bottom: 1px dashed rgba(52, 211, 153, 0.4);
+        }
+        .store-sign-badge {
+          padding: 4px 12px;
+          border-radius: 9999px;
+          background: linear-gradient(90deg, #059669, #0284c7);
+          color: #ffffff;
+          font-size: 12px;
+          font-weight: 900;
+          box-shadow: 0 0 12px rgba(16, 185, 129, 0.5);
+        }
+        .store-shelf-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 8px;
+        }
+        .store-item-card {
+          background: rgba(30, 41, 59, 0.9);
+          border: 1.5px solid rgba(148, 163, 184, 0.35);
+          border-radius: 14px;
+          padding: 9px;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          gap: 6px;
+          transition: transform 0.14s ease, border-color 0.2s ease;
+        }
+        .store-item-card:hover {
+          border-color: #fde047;
+          transform: translateY(-1px);
+        }
+        .store-item-top {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+        .store-item-icon {
+          width: 44px;
+          height: 44px;
+          flex-shrink: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: rgba(15, 23, 42, 0.85);
+          border-radius: 10px;
+          padding: 3px;
+        }
+        .store-btn-pair {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 5px;
+        }
+        .store-buy-btn {
+          padding: 6px 4px;
+          border-radius: 9px;
+          font-size: 10.5px;
+          font-weight: 900;
+          color: #ffffff;
+          text-align: center;
+          transition: transform 0.12s ease, filter 0.12s ease;
+        }
+        .store-buy-btn:active { transform: scale(0.95); }
+        .store-bag-bar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 8px;
+          background: rgba(6, 78, 59, 0.38);
+          border: 1px solid rgba(52, 211, 153, 0.45);
+          border-radius: 12px;
+          padding: 8px 12px;
+        }
+        @media (max-width: 1023px) {
+          .store-interior-card { padding: 10px; gap: 7px; }
+          .store-item-card { padding: 7px; gap: 5px; }
+          .store-item-icon { width: 34px; height: 34px; }
+          .store-buy-btn { font-size: 9.5px; padding: 5px 3px; }
+        }
+      `;
+      document.head.appendChild(storeStyle);
+
+      // 2. 상태값 & 메뉴판 등록
+      appState.inConvenienceStore = false;
+      appState.walkingToStore = false;
+      appState.hutgaeOrdered = false;
+      appState.hutgaeLeft = 0;
+      appState.chocoemongOrdered = false;
+      appState.chocoemongLeft = 0;
+      appState.icecreamOrdered = false;
+      appState.icecreamLeft = 0;
+      appState.storeBagSummary = [];
+
+      appState.billQty.hutgae = 0;
+      appState.billQty.chocoemong = 0;
+      appState.billQty.icecream = 0;
+      appState.billQty.sangkwaehwan = 0;
+
+      MENU_CATALOG.hutgae = { name: '편의점 컨디션 헛개수', unitPrice: 2500 };
+      MENU_CATALOG.chocoemong = { name: '편의점 진한 초코에몽', unitPrice: 1800 };
+      MENU_CATALOG.icecream = { name: '편의점 아이스크림(메로나·콘)', unitPrice: 2000 };
+      MENU_CATALOG.sangkwaehwan = { name: '편의점 상쾌환(숙취해소)', unitPrice: 3500 };
+
+      // 3. 상단 버튼 바에 [🏪 편의점] 버튼 추가
+      const skyBtnGroup = document.querySelector('.sky-btn-group');
+      if (skyBtnGroup && !document.getElementById('topConvenienceBtn')) {
+        const storeBtn = document.createElement('button');
+        storeBtn.id = 'topConvenienceBtn';
+        storeBtn.type = 'button';
+        storeBtn.className = 'top-pill top-pill-store';
+        storeBtn.textContent = '🏪 편의점';
+        storeBtn.onclick = () => window.goToConvenienceStore();
+        skyBtnGroup.insertBefore(storeBtn, skyBtnGroup.firstChild);
+      }
+
+      // 4. 테이블 그리드에 편의점 간식 슬롯 3개 추가 (헛개수, 초코에몽, 아이스크림)
+      const dishGrid = document.querySelector('.table-dish-grid');
+      if (dishGrid && !document.getElementById('dishSlot-hutgae')) {
+        dishGrid.insertAdjacentHTML('beforeend', `
+          <div id="dishSlot-hutgae" onclick="eatHutgae()" class="hidden dish-slot" title="클릭해서 시원한 헛개수 마시기 (취기 -25%)">
+            <div id="hutgaeSvgHolder" class="dish-art-sm"></div>
+            <div class="dish-pill-tag" style="background:rgba(6,78,59,0.95);border-color:#34d399;">
+              <span>🥤 헛개수</span><span id="hutgaeCountPill" style="color:#fde047;font-family:monospace;">4/4모금</span>
+            </div>
+          </div>
+
+          <div id="dishSlot-chocoemong" onclick="eatChocoemong()" class="hidden dish-slot" title="클릭해서 달달한 초코에몽 마시기 (취기 -15%)">
+            <div id="chocoemongSvgHolder" class="dish-art-sm"></div>
+            <div class="dish-pill-tag" style="background:rgba(120,53,15,0.95);border-color:#facc15;">
+              <span>🍫 초코에몽</span><span id="chocoemongCountPill" style="color:#fef08a;font-family:monospace;">4/4모금</span>
+            </div>
+          </div>
+
+          <div id="dishSlot-icecream" onclick="eatIcecream()" class="hidden dish-slot" title="클릭해서 시원한 아이스크림 먹기 (취기 -18%)">
+            <div id="icecreamSvgHolder" class="dish-art-sm"></div>
+            <div class="dish-pill-tag" style="background:rgba(14,116,144,0.95);border-color:#67e8f9;">
+              <span>🍦 아이스크림</span><span id="icecreamCountPill" style="color:#fde047;font-family:monospace;">4/4입</span>
+            </div>
+          </div>
+        `);
+      }
+
+      // 5. 편의점 내부 오버레이 DOM 생성
+      const arena = document.getElementById('pochaArena');
+      if (arena && !document.getElementById('convenienceStoreOverlay')) {
+        const storeOverlay = document.createElement('div');
+        storeOverlay.id = 'convenienceStoreOverlay';
+        storeOverlay.className = 'hidden';
+        storeOverlay.innerHTML = `
+          <div class="store-interior-card">
+            <div class="store-neon-header">
+              <span class="store-sign-badge">🏪 24시 광안리 밤바다 편의점</span>
+              <span id="storeDrunkBadge" style="font-size:12px;font-weight:900;color:#fde68a;">🥴 현재 취기 0%</span>
+            </div>
+
+            <div id="storeStatusBanner" style="padding:6px 10px;border-radius:10px;background:rgba(30,41,59,0.9);border:1px solid #38bdf8;color:#e0f2fe;font-size:11.5px;font-weight:800;text-align:center;">
+              띵동~♪ 어서오세요! 헛개수, 초코에몽, 아이스크림 골라보세요!
+            </div>
+
+            <div class="store-shelf-grid">
+              <!-- 1. 헛개수 -->
+              <div class="store-item-card">
+                <div class="store-item-top">
+                  <div class="store-item-icon">
+                    <svg viewBox="0 0 48 48" style="width:100%;height:100%;">
+                      <rect x="19" y="4" width="10" height="5" rx="1.5" fill="#16a34a"/>
+                      <path d="M18,9 L30,9 L33,17 L33,42 Q33,44 30,44 L18,44 Q15,44 15,42 L15,17 Z" fill="#fef08a" stroke="#ca8a04" stroke-width="1.3"/>
+                      <rect x="16" y="21" width="16" height="14" fill="#15803d"/>
+                      <text x="24" y="30" text-anchor="middle" font-size="6.5" font-weight="900" fill="#fde047">헛개</text>
+                    </svg>
+                  </div>
+                  <div style="min-width:0;">
+                    <div style="font-size:12px;font-weight:900;color:#6ee7b7;">🥤 컨디션 헛개수</div>
+                    <div style="font-size:10px;color:#cbd5e1;">취기 -25% · 2,500원</div>
+                  </div>
+                </div>
+                <div class="store-btn-pair">
+                  <button type="button" onclick="buyConvenienceItem('hutgae', true)" class="store-buy-btn" style="background:#059669;">바로 원샷</button>
+                  <button type="button" onclick="buyConvenienceItem('hutgae', false)" class="store-buy-btn" style="background:#0284c7;">테이블 담기</button>
+                </div>
+              </div>
+
+              <!-- 2. 초코에몽 -->
+              <div class="store-item-card">
+                <div class="store-item-top">
+                  <div class="store-item-icon">
+                    <svg viewBox="0 0 48 48" style="width:100%;height:100%;">
+                      <line x1="31" y1="5" x2="27" y2="15" stroke="#ef4444" stroke-width="2.3" stroke-linecap="round"/>
+                      <polygon points="14,15 34,15 36,20 12,20" fill="#38bdf8" stroke="#0284c7" stroke-width="1"/>
+                      <rect x="12" y="20" width="24" height="24" rx="2" fill="#fde047" stroke="#eab308" stroke-width="1.2"/>
+                      <circle cx="24" cy="31" r="6.5" fill="#78350f"/>
+                      <circle cx="24" cy="31" r="4" fill="#38bdf8"/>
+                    </svg>
+                  </div>
+                  <div style="min-width:0;">
+                    <div style="font-size:12px;font-weight:900;color:#fde047;">🍫 진한 초코에몽</div>
+                    <div style="font-size:10px;color:#cbd5e1;">취기 -15% · 1,800원</div>
+                  </div>
+                </div>
+                <div class="store-btn-pair">
+                  <button type="button" onclick="buyConvenienceItem('chocoemong', true)" class="store-buy-btn" style="background:#b45309;">바로 쪽쪽</button>
+                  <button type="button" onclick="buyConvenienceItem('chocoemong', false)" class="store-buy-btn" style="background:#0284c7;">테이블 담기</button>
+                </div>
+              </div>
+
+              <!-- 3. 아이스크림 -->
+              <div class="store-item-card">
+                <div class="store-item-top">
+                  <div class="store-item-icon">
+                    <svg viewBox="0 0 48 48" style="width:100%;height:100%;">
+                      <rect x="21" y="29" width="6" height="15" rx="2.5" fill="#fde68a" stroke="#d97706" stroke-width="1"/>
+                      <rect x="14" y="8" width="20" height="23" rx="7" fill="#86efac" stroke="#22c55e" stroke-width="1.4"/>
+                      <line x1="18" y1="12" x2="18" y2="26" stroke="#ffffff" stroke-width="2" opacity="0.65" stroke-linecap="round"/>
+                    </svg>
+                  </div>
+                  <div style="min-width:0;">
+                    <div style="font-size:12px;font-weight:900;color:#67e8f9;">🍦 메로나 & 콘</div>
+                    <div style="font-size:10px;color:#cbd5e1;">취기 -18% · 2,000원</div>
+                  </div>
+                </div>
+                <div class="store-btn-pair">
+                  <button type="button" onclick="buyConvenienceItem('icecream', true)" class="store-buy-btn" style="background:#0891b2;">바로 한입</button>
+                  <button type="button" onclick="buyConvenienceItem('icecream', false)" class="store-buy-btn" style="background:#0284c7;">테이블 담기</button>
+                </div>
+              </div>
+
+              <!-- 4. 상쾌환 -->
+              <div class="store-item-card">
+                <div class="store-item-top">
+                  <div class="store-item-icon">
+                    <svg viewBox="0 0 48 48" style="width:100%;height:100%;">
+                      <rect x="12" y="10" width="24" height="28" rx="4" fill="#06b6d4" stroke="#cffafe" stroke-width="1.4"/>
+                      <circle cx="24" cy="24" r="7" fill="#fef08a"/>
+                      <text x="24" y="26.5" text-anchor="middle" font-size="7" font-weight="900" fill="#0f172a">환</text>
+                    </svg>
+                  </div>
+                  <div style="min-width:0;">
+                    <div style="font-size:12px;font-weight:900;color:#a5f3fc;">💊 상쾌환 (특효)</div>
+                    <div style="font-size:10px;color:#cbd5e1;">취기 -35% · 3,500원</div>
+                  </div>
+                </div>
+                <div class="store-btn-pair">
+                  <button type="button" onclick="buyConvenienceItem('sangkwaehwan', true)" class="store-buy-btn" style="background:#4f46e5;">즉시 복용</button>
+                  <button type="button" onclick="buyConvenienceItem('sangkwaehwan', false)" class="store-buy-btn" style="background:#334155;">장바구니</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="store-bag-bar">
+              <div id="storeBagSummaryText" style="font-size:11.5px;font-weight:800;color:#a7f3d0;">
+                🛍️ 봉투: 비어있음 (테이블 담기 시 자리에서 다같이 먹어요!)
+              </div>
+              <button type="button" onclick="returnFromConvenienceStore()" style="padding:8px 14px;border-radius:11px;background:linear-gradient(90deg,#f59e0b,#eab308);color:#0f172a;font-size:12px;font-weight:900;white-space:nowrap;">
+                🚶 사들고 자리로 복귀
+              </button>
+            </div>
+          </div>
+        `;
+        arena.appendChild(storeOverlay);
+      }
+
+      // 6. 편의점 효과음 (띠링 문소리, 바코드 삐빅, 발걸음)
+      function playStoreDoorChimeSfx() {
+        const ctx = typeof getAudioCtx === 'function' ? getAudioCtx() : null;
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [784, 659, 523].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.12);
+          gain.gain.setValueAtTime(0.16, now + i * 0.12);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.28);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now + i * 0.12); osc.stop(now + i * 0.12 + 0.3);
+        });
+      }
+
+      function playBarcodeBeepSfx() {
+        const ctx = typeof getAudioCtx === 'function' ? getAudioCtx() : null;
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(2200, now);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.1);
+      }
+
+      function playStoreWalkSfx() {
+        const ctx = typeof getAudioCtx === 'function' ? getAudioCtx() : null;
+        if (!ctx) return;
+        [0, 0.21, 0.42, 0.63].forEach(t => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(160, ctx.currentTime + t);
+          osc.frequency.exponentialRampToValueAtTime(70, ctx.currentTime + t + 0.08);
+          gain.gain.setValueAtTime(0.13, ctx.currentTime + t);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.09);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + t); osc.stop(ctx.currentTime + t + 0.1);
+        });
+      }
+
+      function updateStoreOverlayUI() {
+        const drunkBadge = document.getElementById('storeDrunkBadge');
+        if (drunkBadge) drunkBadge.textContent = `🥴 현재 취기 ${appState.drunkPct}%`;
+        const bagText = document.getElementById('storeBagSummaryText');
+        if (bagText) {
+          if (appState.storeBagSummary.length === 0) {
+            bagText.textContent = '🛍️ 봉투: 비어있음 (담으면 포차 테이블 위에 올라갑니다!)';
+          } else {
+            bagText.textContent = `🛍️ 내 봉투: ${appState.storeBagSummary.join(', ')}`;
+          }
+        }
+      }
+
+      // 7. 편의점 이동 & 복귀 함수
+      window.goToConvenienceStore = function () {
+        if (appState.inConvenienceStore) {
+          showToastMsg('🏪 이미 편의점 안에 들어와 있습니다!');
+          return;
+        }
+        if (appState.walkingToStore || appState.walkingToRestroom) return;
+
+        // 화장실에 있었으면 먼저 빠져나오기
+        if (appState.inRestroom) {
+          appState.inRestroom = false;
+          const wcOv = document.getElementById('restroomInteriorOverlay');
+          if (wcOv) wcOv.classList.add('hidden');
+        }
+
+        appState.walkingToStore = true;
+        const arenaEl = document.getElementById('pochaArena');
+        if (arenaEl) {
+          try { arenaEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+        }
+
+        const layer = document.getElementById('interactionAnimLayer');
+        const mySeatEl = document.getElementById('myPortraitContainer');
+        if (!layer || !mySeatEl || !arenaEl) {
+          appState.walkingToStore = false;
+          openConvenienceStoreInterior();
+          return;
+        }
+
+        showSeatSpeechBubble('me', '잠깐 편의점 가서 아이스크림이랑 헛개수 좀 사올게! 🏪🍦');
+        if (typeof triggerRandomCompanionReaction === 'function') {
+          triggerRandomCompanionReaction([
+            '오 완전 좋지!! 나 올 때 헛개수랑 초코에몽도 사와줘 🥤🍫',
+            '아이스크림 최고지! 메로나나 콘 같은 거 넉넉히 사오자 🍦✨'
+          ]);
+        }
+
+        sendMultiplayerEvent({ type: 'STORE_GO', actor: appState.myName });
+
+        const start = getArenaRelativeCenter(mySeatEl);
+        const end = { x: Math.max(220, arenaEl.clientWidth - 46), y: Math.max(120, arenaEl.clientHeight - 48) };
+
+        mySeatEl.style.opacity = '0.15';
+        document.getElementById('mySeatStatusPrefix').textContent = '🏪 편의점 이동중 · ';
+        playStoreWalkSfx();
+
+        const walker = document.createElement('div');
+        walker.className = 'walking-avatar-actor';
+        walker.style.cssText = `
+          position:absolute; left:${start.x}px; top:${start.y}px;
+          width:90px; height:106px; z-index:46; pointer-events:none;
+          transition: left 1.1s cubic-bezier(0.25, 0.9, 0.35, 1), top 1.1s cubic-bezier(0.25, 0.9, 0.35, 1);
+        `;
+        walker.innerHTML = `
+          <div style="position:absolute;top:-24px;left:50%;transform:translateX(-50%);padding:3px 9px;border-radius:999px;background:#34d399;color:#022c22;font-size:10.5px;font-weight:900;white-space:nowrap;box-shadow:0 4px 10px rgba(0,0,0,0.5);">
+            편의점 가는 중 🏪🏃
+          </div>
+          ${renderRealisticPortraitSVG(appState.myStyle, appState.drunkPct, 'walker_go')}
+        `;
+        layer.appendChild(walker);
+
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            walker.style.left = `${end.x}px`;
+            walker.style.top = `${end.y}px`;
+          });
+        });
+
+        setTimeout(() => {
+          walker.remove();
+          appState.walkingToStore = false;
+          openConvenienceStoreInterior();
+        }, 1150);
+      };
+
+      function openConvenienceStoreInterior() {
+        appState.inConvenienceStore = true;
+        playStoreDoorChimeSfx();
+        const ov = document.getElementById('convenienceStoreOverlay');
+        if (ov) ov.classList.remove('hidden');
+        updateStoreOverlayUI();
+        appendLocalChat('시스템', `🏪 [${appState.myName}]님이 24시 편의점에 입장했습니다!`, 'system');
+      }
+
+      window.buyConvenienceItem = function (itemKey, consumeNow = false) {
+        playBarcodeBeepSfx();
+        const meta = MENU_CATALOG[itemKey];
+        if (!meta) return;
+
+        appState.billQty[itemKey] = (appState.billQty[itemKey] || 0) + 1;
+        const banner = document.getElementById('storeStatusBanner');
+
+        if (itemKey === 'hutgae') {
+          if (consumeNow) {
+            appState.drunkPct = Math.max(0, appState.drunkPct - 25);
+            if (banner) banner.textContent = '🥤 컨디션 헛개수 원샷 완료!! 정신이 번쩍 드네요! (취기 -25%)';
+            appendLocalChat(appState.myName, '🥤 편의점에서 헛개수 한 병을 바로 마셨습니다! (취기 -25%)', 'action');
+          } else {
+            appState.hutgaeOrdered = true;
+            appState.hutgaeLeft = 4;
+            appState.storeBagSummary.push('🥤헛개수');
+            if (banner) banner.textContent = '🛍️ 헛개수를 봉투에 담았습니다! 포차 테이블에 올라갑니다.';
+          }
+        } else if (itemKey === 'chocoemong') {
+          if (consumeNow) {
+            appState.drunkPct = Math.max(0, appState.drunkPct - 15);
+            if (typeof boostCompanionAffection === 'function') boostCompanionAffection(8);
+            if (banner) banner.textContent = '🍫 초코에몽 쪽쪽~ 달달해서 행복지수 급상승! (취기 -15%)';
+            appendLocalChat(appState.myName, '🍫 편의점에서 진한 초코에몽을 마셨습니다! (취기 -15%)', 'action');
+          } else {
+            appState.chocoemongOrdered = true;
+            appState.chocoemongLeft = 4;
+            appState.storeBagSummary.push('🍫초코에몽');
+            if (banner) banner.textContent = '🛍️ 초코에몽을 봉투에 담았습니다! 친구들이랑 나눠 마셔요!';
+          }
+        } else if (itemKey === 'icecream') {
+          if (consumeNow) {
+            appState.drunkPct = Math.max(0, appState.drunkPct - 18);
+            if (banner) banner.textContent = '🍦 시원 달콤 아이스크림!! 입안이 싹 깔끔해지네요! (취기 -18%)';
+            appendLocalChat(appState.myName, '🍦 편의점에서 아이스크림을 맛있게 먹었습니다! (취기 -18%)', 'action');
+          } else {
+            appState.icecreamOrdered = true;
+            appState.icecreamLeft = 4;
+            appState.storeBagSummary.push('🍦아이스크림');
+            if (banner) banner.textContent = '🛍️ 아이스크림이 녹기 전에 봉투에 담았습니다! 어서 테이블로!';
+          }
+        } else if (itemKey === 'sangkwaehwan') {
+          appState.drunkPct = Math.max(0, appState.drunkPct - 35);
+          if (!consumeNow) appState.storeBagSummary.push('💊상쾌환(복용)');
+          if (banner) banner.textContent = '💊 상쾌환 꿀꺽!! 취기가 35%나 확 내려갔습니다!';
+          appendLocalChat(appState.myName, '💊 편의점에서 상쾌환을 사서 바로 복용했습니다! (취기 -35%)', 'action');
+        }
+
+        if (appState.drunkPct < 90) {
+          appState.festivalTriggered = false;
+          const fb = document.getElementById('festivalBanner');
+          if (fb) fb.classList.add('hidden');
+        }
+
+        updateStoreOverlayUI();
+        renderAllVisuals();
+      };
+
+      window.returnFromConvenienceStore = function () {
+        if (!appState.inConvenienceStore) return;
+        appState.inConvenienceStore = false;
+        const ov = document.getElementById('convenienceStoreOverlay');
+        if (ov) ov.classList.add('hidden');
+
+        const boughtItems = [...appState.storeBagSummary];
+        appState.storeBagSummary = [];
+
+        const arenaEl = document.getElementById('pochaArena');
+        const layer = document.getElementById('interactionAnimLayer');
+        const mySeatEl = document.getElementById('myPortraitContainer');
+
+        sendMultiplayerEvent({
+          type: 'STORE_RETURN',
+          actor: appState.myName,
+          bought: boughtItems,
+          state: exportSyncPayload()
+        });
+
+        if (layer && mySeatEl && arenaEl) {
+          const start = { x: Math.max(220, arenaEl.clientWidth - 46), y: Math.max(120, arenaEl.clientHeight - 48) };
+          const end = getArenaRelativeCenter(mySeatEl);
+          playStoreWalkSfx();
+
+          const walker = document.createElement('div');
+          walker.className = 'walking-avatar-actor';
+          walker.style.cssText = `
+            position:absolute; left:${start.x}px; top:${start.y}px;
+            width:90px; height:106px; z-index:46; pointer-events:none;
+            transition: left 1.05s cubic-bezier(0.25, 0.9, 0.35, 1), top 1.05s cubic-bezier(0.25, 0.9, 0.35, 1);
+          `;
+          walker.innerHTML = `
+            <div style="position:absolute;top:-24px;left:50%;transform:translateX(-50%);padding:3px 9px;border-radius:999px;background:#fbbf24;color:#0f172a;font-size:10.5px;font-weight:900;white-space:nowrap;">
+              ${boughtItems.length ? '간식 사들고 복귀중 🛍️' : '자리로 복귀중 🚶'}
+            </div>
+            ${renderRealisticPortraitSVG(appState.myStyle, appState.drunkPct, 'walker_back')}
+          `;
+          layer.appendChild(walker);
+
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              walker.style.left = `${end.x}px`;
+              walker.style.top = `${end.y}px`;
+            });
+          });
+
+          setTimeout(() => {
+            walker.remove();
+            mySeatEl.style.opacity = '1';
+            document.getElementById('mySeatStatusPrefix').textContent = '나 · ';
+            const msg = boughtItems.length
+              ? `편의점에서 ${boughtItems.join(', ')} 사왔어! 테이블에서 같이 먹자 😋`
+              : '편의점 다녀왔어~! 다시 한잔하자! 😊';
+            showSeatSpeechBubble('me', msg);
+            appendLocalChat('시스템', `🛍️ [${appState.myName}]님이 편의점에서 돌아왔습니다!${boughtItems.length ? ` (구매: ${boughtItems.join(', ')})` : ''}`, 'system');
+            if (typeof triggerRandomCompanionReaction === 'function') {
+              triggerRandomCompanionReaction(
+                boughtItems.length
+                  ? ['와 센스 미쳤다ㅋㅋ 딱 내가 먹고 싶었던 거 사왔네! 😍', '고마워!! 테이블에 올려놓고 같이 나눠 먹자 ✨']
+                  : ['오 왔어?! 바람 좀 쐬니까 좀 어때? 다시 짠하자! 🍻']
+              );
+            }
+            renderAllVisuals();
+          }, 1080);
+        } else {
+          renderAllVisuals();
+        }
+      };
+
+      // 8. 테이블 위에 올려진 헛개수 · 초코에몽 · 아이스크림 먹기 함수 & SVG 렌더링
+      window.eatHutgae = function (fromRemote = false) {
+        if (!fromRemote && appState.hutgaeLeft <= 0) {
+          window.goToConvenienceStore();
+          showToastMsg('🥤 헛개수를 다 마셨어요! 편의점에서 새로 사올까요?');
+          return;
+        }
+        appState.hutgaeLeft = Math.max(0, appState.hutgaeLeft - 1);
+        appState.drunkPct = Math.max(0, appState.drunkPct - 25);
+        if (appState.drunkPct < 90) {
+          appState.festivalTriggered = false;
+          const fb = document.getElementById('festivalBanner');
+          if (fb) fb.classList.add('hidden');
+        }
+        animateFoodToMouth(
+          'dishSlot-hutgae',
+          '<rect x="33" y="18" width="10" height="17" rx="2" fill="#15803d" stroke="#fde047" stroke-width="1"/>',
+          'me',
+          true,
+          '크~ 헛개수 숙취해소 캬!! 🥤'
+        );
+        showSeatSpeechBubble('me', '헛개수 마시니까 술이 확 깨는 기분이야! 🥤✨');
+        renderAllVisuals();
+        if (!fromRemote) sendMultiplayerEvent({ type: 'EAT_DISH', dish: 'hutgae', actor: appState.myName, state: exportSyncPayload() });
+      };
+
+      window.eatChocoemong = function (fromRemote = false) {
+        if (!fromRemote && appState.chocoemongLeft <= 0) {
+          window.goToConvenienceStore();
+          showToastMsg('🍫 초코에몽을 다 마셨어요! 편의점에서 새로 사올까요?');
+          return;
+        }
+        appState.chocoemongLeft = Math.max(0, appState.chocoemongLeft - 1);
+        appState.drunkPct = Math.max(0, appState.drunkPct - 15);
+        if (typeof boostCompanionAffection === 'function') boostCompanionAffection(8);
+        animateFoodToMouth(
+          'dishSlot-chocoemong',
+          '<rect x="31" y="19" width="14" height="15" rx="2" fill="#fde047" stroke="#78350f" stroke-width="1.2"/><circle cx="38" cy="26" r="3.5" fill="#78350f"/>',
+          'me',
+          true,
+          '진한 초코에몽 달달해!! 🍫💙'
+        );
+        showSeatSpeechBubble('me', '음주 중간에 마시는 초코에몽은 진리지 🍫💛');
+        renderAllVisuals();
+        if (!fromRemote) sendMultiplayerEvent({ type: 'EAT_DISH', dish: 'chocoemong', actor: appState.myName, state: exportSyncPayload() });
+      };
+
+      window.eatIcecream = function (fromRemote = false) {
+        if (!fromRemote && appState.icecreamLeft <= 0) {
+          window.goToConvenienceStore();
+          showToastMsg('🍦 아이스크림을 다 먹었어요! 편의점에서 또 사올까요?');
+          return;
+        }
+        appState.icecreamLeft = Math.max(0, appState.icecreamLeft - 1);
+        appState.eatenPiecesTotal += 1;
+        appState.drunkPct = Math.max(0, appState.drunkPct - 18);
+        animateFoodToMouth(
+          'dishSlot-icecream',
+          '<rect x="33" y="17" width="10" height="14" rx="4" fill="#86efac" stroke="#22c55e" stroke-width="1.2"/>',
+          'me',
+          false,
+          '시원달콤 아이스크림!! 🍦❄️'
+        );
+        showSeatSpeechBubble('me', '크으~ 술 마시고 먹는 아이스크림 극락이다 🍦❄️');
+        renderAllVisuals();
+        if (!fromRemote) sendMultiplayerEvent({ type: 'EAT_DISH', dish: 'icecream', actor: appState.myName, state: exportSyncPayload() });
+      };
+
+      const _prevRenderDishesV82 = renderAllDishesSVG;
+      renderAllDishesSVG = function () {
+        _prevRenderDishesV82();
+
+        const hSlot = document.getElementById('dishSlot-hutgae');
+        if (hSlot) {
+          if (appState.hutgaeOrdered) {
+            hSlot.classList.remove('hidden');
+            document.getElementById('hutgaeSvgHolder').innerHTML = `
+              <svg viewBox="0 0 110 112" style="width:100%;height:100%;filter:drop-shadow(0 5px 9px rgba(0,0,0,0.55));">
+                <rect x="46" y="14" width="18" height="8" rx="2" fill="#16a34a"/>
+                <path d="M44,22 L66,22 L72,38 L72,92 Q72,97 67,97 L43,97 Q38,97 38,92 L38,38 Z" fill="#fef08a" stroke="#ca8a04" stroke-width="1.8"/>
+                <rect x="40" y="45" width="30" height="32" rx="2" fill="#15803d"/>
+                <text x="55" y="61" text-anchor="middle" font-size="9.5" font-weight="900" fill="#fde047">헛개수</text>
+                <text x="55" y="72" text-anchor="middle" font-size="6.5" font-weight="800" fill="#ffffff">컨디션</text>
+                <circle cx="43" cy="34" r="1.5" fill="#ffffff" opacity="0.8"/>
+              </svg>
+            `;
+            document.getElementById('hutgaeCountPill').textContent = appState.hutgaeLeft > 0 ? `${appState.hutgaeLeft}/4모금` : '더 사오기';
+          } else {
+            hSlot.classList.add('hidden');
+          }
+        }
+
+        const cSlot = document.getElementById('dishSlot-chocoemong');
+        if (cSlot) {
+          if (appState.chocoemongOrdered) {
+            cSlot.classList.remove('hidden');
+            document.getElementById('chocoemongSvgHolder').innerHTML = `
+              <svg viewBox="0 0 110 112" style="width:100%;height:100%;filter:drop-shadow(0 5px 9px rgba(0,0,0,0.55));">
+                <line x1="72" y1="14" x2="62" y2="34" stroke="#ef4444" stroke-width="3.2" stroke-linecap="round"/>
+                <polygon points="34,34 76,34 80,44 30,44" fill="#38bdf8" stroke="#0284c7" stroke-width="1.5"/>
+                <rect x="30" y="44" width="50" height="52" rx="3" fill="#fde047" stroke="#eab308" stroke-width="1.8"/>
+                <circle cx="55" cy="68" r="14" fill="#78350f"/>
+                <circle cx="55" cy="68" r="9.5" fill="#bae6fd"/>
+                <circle cx="52" cy="66" r="1.6" fill="#0f172a"/><circle cx="58" cy="66" r="1.6" fill="#0f172a"/>
+                <path d="M51,71 Q55,74 59,71" fill="none" stroke="#dc2626" stroke-width="1.6" stroke-linecap="round"/>
+              </svg>
+            `;
+            document.getElementById('chocoemongCountPill').textContent = appState.chocoemongLeft > 0 ? `${appState.chocoemongLeft}/4모금` : '더 사오기';
+          } else {
+            cSlot.classList.add('hidden');
+          }
+        }
+
+        const iSlot = document.getElementById('dishSlot-icecream');
+        if (iSlot) {
+          if (appState.icecreamOrdered) {
+            iSlot.classList.remove('hidden');
+            document.getElementById('icecreamSvgHolder').innerHTML = `
+              <svg viewBox="0 0 118 112" style="width:100%;height:100%;filter:drop-shadow(0 5px 9px rgba(0,0,0,0.55));">
+                <!-- 메로나 -->
+                <rect x="33" y="65" width="9" height="28" rx="3.5" fill="#fde68a" stroke="#ca8a04" stroke-width="1.2"/>
+                <rect x="22" y="24" width="31" height="44" rx="10" fill="#86efac" stroke="#22c55e" stroke-width="1.8"/>
+                <line x1="29" y1="31" x2="29" y2="60" stroke="#ffffff" stroke-width="2.6" opacity="0.65" stroke-linecap="round"/>
+                <!-- 콘 아이스크림 -->
+                <polygon points="64,50 96,50 80,96" fill="#f59e0b" stroke="#b45309" stroke-width="1.5"/>
+                <path d="M68,62 L92,62 M72,74 L88,74" stroke="#92400e" stroke-width="1.2" opacity="0.6"/>
+                <circle cx="80" cy="42" r="14.5" fill="#fff1f2" stroke="#fda4af" stroke-width="1.5"/>
+                <circle cx="75" cy="37" r="3" fill="#f43f5e"/>
+                <path d="M72,44 Q80,48 88,44" fill="none" stroke="#78350f" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            `;
+            document.getElementById('icecreamCountPill').textContent = appState.icecreamLeft > 0 ? `${appState.icecreamLeft}/4입` : '더 사오기';
+          } else {
+            iSlot.classList.add('hidden');
+          }
+        }
+      };
+
+      // 9. 채팅 명령어 확장 ("아이스크림 사러갈래?", "편의점 가자", "헛개수/초코에몽" 등)
+      const _prevHandleChatV82 = window.handleChatSubmit;
+      window.handleChatSubmit = function (e) {
+        if (e && e.preventDefault) e.preventDefault();
+        const input = document.getElementById('chatInput');
+        if (!input) return false;
+        const text = input.value.trim();
+        if (!text) return false;
+
+        const norm = text.replace(/\s+/g, '');
+
+        // (A) 편의점 안에 있을 때 복귀 명령어
+        if (appState.inConvenienceStore && /(다녀왔|복귀|나갈|자리로|돌아갈|왔어|나왔|포차로)/.test(norm)) {
+          input.value = '';
+          appendLocalChat(appState.myName, text, 'me');
+          window.returnFromConvenienceStore();
+          return false;
+        }
+
+        // (B) 편의점 안에서 채팅으로 바로 구매
+        if (appState.inConvenienceStore) {
+          if (norm.includes('헛개')) {
+            input.value = '';
+            appendLocalChat(appState.myName, text, 'me');
+            window.buyConvenienceItem('hutgae', false);
+            return false;
+          }
+          if (norm.includes('초코에몽')) {
+            input.value = '';
+            appendLocalChat(appState.myName, text, 'me');
+            window.buyConvenienceItem('chocoemong', false);
+            return false;
+          }
+          if (norm.includes('아이스크림') || norm.includes('메로나')) {
+            input.value = '';
+            appendLocalChat(appState.myName, text, 'me');
+            window.buyConvenienceItem('icecream', false);
+            return false;
+          }
+          if (norm.includes('상쾌환')) {
+            input.value = '';
+            appendLocalChat(appState.myName, text, 'me');
+            window.buyConvenienceItem('sangkwaehwan', true);
+            return false;
+          }
+        }
+
+        // (C) "아이스크림 사러갈래?" 또는 편의점 이동 요청 감지 -> 편의점으로 걸어서 이동!
+        const wantsConvenienceStore =
+          /(아이스크림.*(사러|먹으러|갈래|가자)|편의점|헛개수사|초코에몽사|숙취해소제사)/.test(norm);
+
+        if (!appState.inConvenienceStore && wantsConvenienceStore) {
+          input.value = '';
+          appendLocalChat(appState.myName, text, 'me');
+          if (!appState.inRestroom) showSeatSpeechBubble('me', text);
+
+          // AI 친구가 반갑게 대답한 뒤 바로 편의점으로 이동!
+          const aiSeats = getSeatedCompanions()
+            .map((p, idx) => (p && p.isAI ? { p, seat: idx + 1 } : null))
+            .filter(Boolean);
+          if (aiSeats.length > 0 && appState.aiChatEnabled) {
+            const pick = aiSeats[Math.floor(Math.random() * aiSeats.length)];
+            const replyText = '오 완전 콜!! 나도 아이스크림이랑 헛개수, 초코에몽 당기던 참인데 바로 편의점 가자!! 🏪🍦';
+            setTimeout(() => {
+              showSeatSpeechBubble(pick.seat, replyText);
+              appendLocalChat(pick.p.shortName, replyText, 'other');
+            }, 300);
+          }
+
+          setTimeout(() => window.goToConvenienceStore(), 650);
+          return false;
+        }
+
+        return _prevHandleChatV82(e);
+      };
+
+      const chatFormEl = document.getElementById('chatForm');
+      if (chatFormEl) {
+        chatFormEl.onsubmit = function (ev) { return window.handleChatSubmit(ev); };
+      }
+
+      // 10. 멀티플레이 동기화 확장 (편의점 이동 & 구매 아이템 공유)
+      const _prevExportSyncV82 = exportSyncPayload;
+      exportSyncPayload = function () {
+        const base = _prevExportSyncV82();
+        base.hutgaeOrdered = appState.hutgaeOrdered;
+        base.hutgaeLeft = appState.hutgaeLeft;
+        base.chocoemongOrdered = appState.chocoemongOrdered;
+        base.chocoemongLeft = appState.chocoemongLeft;
+        base.icecreamOrdered = appState.icecreamOrdered;
+        base.icecreamLeft = appState.icecreamLeft;
+        return base;
+      };
+
+      const _prevHandleIncomingV82 = handleIncomingRoomMessage;
+      handleIncomingRoomMessage = function (msg) {
+        if (!msg || !msg.type) return;
+        if (msg.type === 'STORE_GO' && msg.senderCid) {
+          const rp = appState.remotePlayers[msg.senderCid];
+          if (rp) appendLocalChat('시스템', `🏪 [${rp.name}]님이 24시 편의점으로 걸어갔습니다!`, 'system');
+          return;
+        }
+        if (msg.type === 'STORE_RETURN' && msg.senderCid) {
+          const rp = appState.remotePlayers[msg.senderCid];
+          if (msg.state) applySyncPayload(msg.state);
+          if (rp) {
+            const listTxt = msg.bought && msg.bought.length ? ` (${msg.bought.join(', ')})` : '';
+            appendLocalChat('시스템', `🛍️ [${rp.name}]님이 편의점에서 돌아왔습니다!${listTxt}`, 'system');
+          }
+          return;
+        }
+        _prevHandleIncomingV82(msg);
+      };
+
+      // 안내 문구 살짝 보강
+      const chatHelpDiv = document.querySelector('.pocha-chat-section .chat-meta-bar > div:last-child');
+      if (chatHelpDiv) {
+        chatHelpDiv.innerHTML = `
+          💡 명령어: <strong style="color:#fde68a;">짠 / 소맥 / 화장실 / 아이스크림 사러갈래? / 3차 파리 / (이름) 강퇴</strong>
+        `;
+      }
+
+      renderAllVisuals();
+    })();
+  </script>
 <!-- 카카오페이 후원 버튼 (심플 버전) -->
 <div class="donate-wrapper">
   <a 
