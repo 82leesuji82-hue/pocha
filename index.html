@@ -12512,6 +12512,1245 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
       loopV11Scene();
     })();
   </script>
+  <!-- ==================== 33. PARIS 3RD ROUND LUXURY PACK V12.0 (비행기이동 · 고퀄에펠탑 · 파리와인바 · 흑인웨이터 · 스테이크/에끌레어/몽블랑 · 와인짠모션) ==================== -->
+  <script>
+    (function installParisLuxuryPackV12() {
+      if (window.__POCHA_V12_PARIS__) return;
+      window.__POCHA_V12_PARIS__ = true;
+
+      // 1. 기존 단순 비행 배너 숨김 + 파리 캔버스 정리 + 12시석 이름표 완전 분리 보정
+      const v12Style = document.createElement('style');
+      v12Style.textContent = `
+        #parisFlightOverlay { display: none !important; }
+        #parisEiffelCanvas, #parisSparkleBoostCanvas { display: none !important; }
+
+        .paris-mode #pochaRealBgLayerV11 { display: none !important; }
+        #parisLuxuryBgLayerV12 {
+          position: absolute;
+          inset: 0;
+          z-index: 1;
+          pointer-events: none;
+          overflow: hidden;
+        }
+        #parisLuxuryBgCanvasV12 {
+          width: 100%;
+          height: 100%;
+          display: block;
+        }
+
+        /* 12시석 이름표가 테이블 테두리에 조금도 안 닿도록 미세 상향 */
+        .seats-top-grid .seat-badge-default,
+        .seats-top-grid .seat-badge-hunt,
+        .seats-top-grid .seat-badge-live,
+        .seats-top-grid .seat-badge-empty {
+          margin-top: -40px !important;
+        }
+        .seat-center-lift { transform: translateY(-6px) !important; }
+        @media (max-width: 1023px) {
+          .seats-top-grid .seat-badge-default,
+          .seats-top-grid .seat-badge-hunt,
+          .seats-top-grid .seat-badge-live,
+          .seats-top-grid .seat-badge-empty {
+            margin-top: -25px !important;
+          }
+          .seat-center-lift { transform: translateY(-3px) !important; }
+        }
+
+        /* 비행기 이동 컷신 모달 */
+        #parisJetCutsceneModal {
+          position: fixed;
+          inset: 0;
+          z-index: 95;
+          background: radial-gradient(circle at 50% 40%, #171233 0%, #090616 70%, #030208 100%);
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          padding: 16px;
+          transition: opacity 0.4s ease;
+        }
+        .flight-card-frame {
+          width: 100%;
+          max-width: 640px;
+          border-radius: 26px;
+          overflow: hidden;
+          border: 2px solid #fbbf24;
+          background: rgba(15, 23, 42, 0.92);
+          box-shadow: 0 28px 70px rgba(0, 0, 0, 0.92), 0 0 40px rgba(251, 191, 36, 0.25);
+          position: relative;
+        }
+        .flight-sky-box {
+          position: relative;
+          width: 100%;
+          height: 250px;
+          overflow: hidden;
+          background: linear-gradient(180deg, #050817 0%, #161438 65%, #2d1b42 100%);
+        }
+        @keyframes planeFlyAcross {
+          0%   { left: 6%;  top: 66%; transform: translate(-50%, -50%) rotate(-18deg) scale(0.86); }
+          35%  { left: 36%; top: 28%; transform: translate(-50%, -50%) rotate(-6deg) scale(1.06); }
+          70%  { left: 68%; top: 26%; transform: translate(-50%, -50%) rotate(5deg) scale(1.04); }
+          100% { left: 89%; top: 56%; transform: translate(-50%, -50%) rotate(14deg) scale(0.92); }
+        }
+        .animated-jet-wrapper {
+          position: absolute;
+          width: 184px;
+          height: 84px;
+          z-index: 12;
+          pointer-events: none;
+          animation: planeFlyAcross 2.55s cubic-bezier(0.35, 0.15, 0.35, 1) forwards;
+        }
+        .plane-window-face {
+          width: 24px;
+          height: 24px;
+          border-radius: 9999px;
+          overflow: hidden;
+          border: 1.5px solid #fde047;
+          background: #0f172a;
+        }
+      `;
+      document.head.appendChild(v12Style);
+
+      // 2. 상태값 및 파리 신규 안주 3종 (스테이크, 에끌레어, 몽블랑) 등록
+      appState.steakOrdered = false;     appState.steakLeft = 0;
+      appState.eclairOrdered = false;    appState.eclairLeft = 0;
+      appState.montblancOrdered = false; appState.montblancLeft = 0;
+
+      appState.billQty.steak = 0;
+      appState.billQty.eclair = 0;
+      appState.billQty.montblanc = 0;
+
+      MENU_CATALOG.steak     = { name: '샤또브리앙 안심 스테이크', unitPrice: 48000 };
+      MENU_CATALOG.eclair    = { name: '파리 쇼콜라·카라멜 에끌레어', unitPrice: 18000 };
+      MENU_CATALOG.montblanc = { name: '오리지널 몽블랑 밤크림 디저트', unitPrice: 22000 };
+
+      // 3. 테이블에 스테이크 · 에끌레어 · 몽블랑 슬롯 추가
+      const dishGrid = document.querySelector('.table-dish-grid');
+      if (dishGrid && !document.getElementById('dishSlot-steak')) {
+        dishGrid.insertAdjacentHTML('beforeend', `
+          <div id="dishSlot-steak" onclick="eatSteak()" class="hidden dish-slot" title="클릭해서 육즙 가득 스테이크 한 점 먹기">
+            <div id="steakSvgHolder" class="dish-art-lg"></div>
+            <div class="dish-pill-tag"><span>🥩 안심스테이크</span><span id="steakCountPill" style="color:#fcd34d;font-family:monospace;">6/6</span></div>
+          </div>
+
+          <div id="dishSlot-eclair" onclick="eatEclair()" class="hidden dish-slot" title="클릭해서 달콤한 파리 에끌레어 먹기">
+            <div id="eclairSvgHolder" class="dish-art-md"></div>
+            <div class="dish-pill-tag"><span>🍫 에끌레어</span><span id="eclairCountPill" style="color:#fcd34d;font-family:monospace;">6/6</span></div>
+          </div>
+
+          <div id="dishSlot-montblanc" onclick="eatMontblanc()" class="hidden dish-slot" title="클릭해서 부드러운 몽블랑 디저트 먹기">
+            <div id="montblancSvgHolder" class="dish-art-md"></div>
+            <div class="dish-pill-tag"><span>🌰 몽블랑</span><span id="montblancCountPill" style="color:#fcd34d;font-family:monospace;">6/6</span></div>
+          </div>
+        `);
+      }
+
+      // 차림표 모달에도 파리 3차 전용 메뉴로 3종 추가
+      const menuScrollBox = document.querySelector('#menuModal .pocha-modal-box > div:last-child');
+      if (menuScrollBox && !document.getElementById('menuBtn-steak')) {
+        menuScrollBox.insertAdjacentHTML('afterbegin', `
+          <button id="menuBtn-steak" type="button" onclick="orderMenuItem('steak')" class="hidden menu-item-btn" style="border-color:rgba(244,63,94,0.72);background:linear-gradient(90deg,rgba(88,28,36,0.6),rgba(30,27,75,0.9));">
+            <div>
+              <div style="font-weight:900;font-size:14px;color:#fecdd3;">🥩🔥 샤또브리앙 안심 스테이크 <span style="font-size:10px;padding:2px 6px;border-radius:4px;background:#ca8a04;color:#0f172a;margin-left:4px;">파리3차</span></div>
+              <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">미디엄레어 컷팅 + 허브 갈릭버터 + 로즈마리·아스파라거스 (6조각)</div>
+            </div>
+            <span style="font-family:monospace;font-weight:900;color:#fcd34d;font-size:14px;white-space:nowrap;">48,000원</span>
+          </button>
+
+          <button id="menuBtn-eclair" type="button" onclick="orderMenuItem('eclair')" class="hidden menu-item-btn" style="border-color:rgba(251,191,36,0.65);">
+            <div>
+              <div style="font-weight:900;font-size:14px;color:#fde68a;">🍫✨ 파리 쇼콜라 & 카라멜 에끌레어 <span style="font-size:10px;padding:2px 6px;border-radius:4px;background:#ca8a04;color:#0f172a;margin-left:4px;">파리3차</span></div>
+              <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">진한 발로나 가나슈 + 금박 장식 수제 에끌레어 (6피스)</div>
+            </div>
+            <span style="font-family:monospace;font-weight:900;color:#fcd34d;font-size:14px;white-space:nowrap;">18,000원</span>
+          </button>
+
+          <button id="menuBtn-montblanc" type="button" onclick="orderMenuItem('montblanc')" class="hidden menu-item-btn" style="border-color:rgba(251,191,36,0.65);">
+            <div>
+              <div style="font-weight:900;font-size:14px;color:#fef3c7;">🌰❄️ 오리지널 파리 몽블랑 디저트 <span style="font-size:10px;padding:2px 6px;border-radius:4px;background:#ca8a04;color:#0f172a;margin-left:4px;">파리3차</span></div>
+              <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">부드러운 밤 크림 실타래 + 슈가파우더 + 마롱 글라세 (6피스)</div>
+            </div>
+            <span style="font-family:monospace;font-weight:900;color:#fcd34d;font-size:14px;white-space:nowrap;">22,000원</span>
+          </button>
+        `);
+      }
+
+      const PARIS_ALL_KEYS = ['steak', 'eclair', 'montblanc', 'cheesePlatter', 'croissant', 'redWine', 'champagne'];
+      const _prevOpenMenuV12 = window.openMenuModal;
+      window.openMenuModal = function () {
+        document.querySelectorAll('#menuModal .menu-item-btn').forEach(btn => {
+          const oc = btn.getAttribute('onclick') || '';
+          const isP = PARIS_ALL_KEYS.some(k => oc.includes(`'${k}'`));
+          if (isP) btn.classList.toggle('hidden', !appState.isParisMode);
+        });
+        _prevOpenMenuV12();
+      };
+
+      // 4. 흑인 프렌치 웨이터 SVG & 한국 포차 사장님 SVG 전환 관리
+      const chefSvgBox = document.querySelector('#chefWalkActor .chef-svg-box');
+      const koreanChefOriginalSVG = chefSvgBox ? chefSvgBox.innerHTML : '';
+
+      const blackFrenchWaiterSVG = `
+        <svg viewBox="0 0 210 148" style="filter:drop-shadow(0 12px 18px rgba(0,0,0,0.88));">
+          <defs>
+            <linearGradient id="waiterSkin" x1="0.2" y1="0" x2="0.8" y2="1">
+              <stop offset="0%" stop-color="#9e623f"/>
+              <stop offset="55%" stop-color="#764224"/>
+              <stop offset="100%" stop-color="#482411"/>
+            </linearGradient>
+          </defs>
+          <!-- 어깨 & 화이트 셔츠 + 블랙 소믈리에 베스트 -->
+          <path d="M 55,140 C 57,98 76,86 105,86 C 134,86 153,98 155,140 Z" fill="#ffffff"/>
+          <path d="M 65,140 L 74,90 L 105,118 L 136,90 L 145,140 Z" fill="#18181b" stroke="#09090b" stroke-width="1.2"/>
+          <!-- 버건디 보타이 & 골드 단추 -->
+          <polygon points="96,91 105,94 114,91 114,98 105,95 96,98" fill="#be123c"/>
+          <circle cx="105" cy="94.5" r="2.2" fill="#e11d48"/>
+          <circle cx="105" cy="124" r="1.8" fill="#fbbf24"/><circle cx="105" cy="133" r="1.8" fill="#fbbf24"/>
+          <!-- 한쪽 팔에 걸친 화이트 웨이터 타월 -->
+          <path d="M 134,104 L 152,104 L 154,132 L 136,132 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+
+          <!-- 목 & 샤프한 흑인 훈남 웨이터 얼굴 -->
+          <rect x="97" y="69" width="16" height="20" rx="6" fill="url(#waiterSkin)"/>
+          <ellipse cx="83" cy="52" rx="4" ry="6.8" fill="url(#waiterSkin)"/>
+          <ellipse cx="127" cy="52" rx="4" ry="6.8" fill="url(#waiterSkin)"/>
+          <path d="M 85,35 C 85,19 125,19 125,35 C 125,52 121,66 105,74 C 89,66 85,52 85,35 Z" fill="url(#waiterSkin)"/>
+
+          <!-- 깔끔한 페이드 헤어 + 수염 라인 -->
+          <path d="M 84,39 C 83,18 93,12 105,12 C 117,12 127,18 126,39 C 122,27 116,25 105,25 C 94,25 88,27 84,39 Z" fill="#0d0b0a"/>
+          <path d="M 97,61 Q 105,60 113,61" fill="none" stroke="#18120e" stroke-width="1.5" stroke-linecap="round"/>
+
+          <!-- 눈썹 & 환한 미소 & 반짝이는 눈 -->
+          <path d="M 90,41 L 100,40 M 110,40 L 120,41" stroke="#09090b" stroke-width="2.1" stroke-linecap="round"/>
+          <ellipse cx="95" cy="46" rx="3.8" ry="2.4" fill="#ffffff"/>
+          <circle cx="95" cy="46" r="1.8" fill="#1c110d"/><circle cx="94.3" cy="45.3" r="0.7" fill="#fff"/>
+          <ellipse cx="115" cy="46" rx="3.8" ry="2.4" fill="#ffffff"/>
+          <circle cx="115" cy="46" r="1.8" fill="#1c110d"/><circle cx="114.3" cy="45.3" r="0.7" fill="#fff"/>
+          <!-- 치아 보이는 밝은 미소 -->
+          <path d="M 97,64 Q 105,70 113,64 Z" fill="#ffffff" stroke="#5c2d23" stroke-width="1"/>
+
+          <!-- 실버 서빙 트레이 + 돔 클로슈(스테이크/디저트) + 와인병 -->
+          <ellipse cx="104" cy="112" rx="64" ry="7" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.6"/>
+          <ellipse cx="64" cy="113" rx="8" ry="5.5" fill="url(#waiterSkin)"/>
+          <ellipse cx="144" cy="113" rx="8" ry="5.5" fill="url(#waiterSkin)"/>
+          <!-- 실버 클로슈 뚜껑 -->
+          <path d="M 68,109 C 68,84 114,84 114,109 Z" fill="#cbd5e1" stroke="#f8fafc" stroke-width="1.4"/>
+          <circle cx="91" cy="88" r="3.5" fill="#fbbf24"/>
+          <!-- 보르도 와인병 -->
+          <rect x="124" y="84" width="12" height="25" rx="2" fill="#1c0d14" stroke="#be123c" stroke-width="1"/>
+          <rect x="127" y="75" width="6" height="10" fill="#991b1b"/>
+          <rect x="125.5" y="92" width="9" height="8" fill="#fef3c7"/>
+        </svg>
+      `;
+
+      function syncWaiterAppearance() {
+        if (!chefSvgBox) return;
+        chefSvgBox.innerHTML = appState.isParisMode ? blackFrenchWaiterSVG : koreanChefOriginalSVG;
+      }
+
+      // 5. 스테이크 · 에끌레어 · 몽블랑 먹기 + 고퀄리티 SVG + 모든 음식/주류 먹는 모션 강화!
+      window.eatSteak = function (fromRemote = false) {
+        if (!fromRemote && appState.steakLeft <= 0) {
+          appState.steakOrdered = true;
+          appState.steakLeft = 6;
+          appState.billQty.steak = (appState.billQty.steak || 0) + 1;
+          showToastMsg('🥩 샤또브리앙 스테이크가 새로 구워져 나왔습니다! (+48,000원)');
+          renderAllVisuals();
+          return;
+        }
+        appState.steakLeft = Math.max(0, appState.steakLeft - 1);
+        appState.eatenPiecesTotal += 1;
+        animateFoodToMouth(
+          'dishSlot-steak',
+          '<path d="M27,28 Q38,18 49,26 Q47,36 33,35 Z" fill="#9f1239" stroke="#581c1c" stroke-width="1.5"/><ellipse cx="38" cy="26" rx="6" ry="3.5" fill="#fb7185"/>',
+          'me',
+          false,
+          '미디엄레어 육즙 폭발!! 🥩✨'
+        );
+        showSeatSpeechBubble('me', '와 안심 스테이크 입에서 사르르 녹는다!! 🥩🍷');
+        if (typeof triggerRandomCompanionReaction === 'function') {
+          triggerRandomCompanionReaction(['갈릭 버터 향 미쳤다... 레드와인이랑 궁합 최고야! 🥩', '굽기 진짜 완벽하다 한 점 더 먹어봐!']);
+        }
+        renderAllVisuals();
+        if (!fromRemote) sendMultiplayerEvent({ type: 'EAT_DISH', dish: 'steak', actor: appState.myName, state: exportSyncPayload() });
+      };
+
+      window.eatEclair = function (fromRemote = false) {
+        if (!fromRemote && appState.eclairLeft <= 0) {
+          appState.eclairOrdered = true;
+          appState.eclairLeft = 6;
+          appState.billQty.eclair = (appState.billQty.eclair || 0) + 1;
+          showToastMsg('🍫 파리 수제 에끌레어 세트가 새로 나왔습니다! (+18,000원)');
+          renderAllVisuals();
+          return;
+        }
+        appState.eclairLeft = Math.max(0, appState.eclairLeft - 1);
+        appState.eatenPiecesTotal += 1;
+        animateFoodToMouth(
+          'dishSlot-eclair',
+          '<rect x="26" y="22" width="24" height="9" rx="4.5" fill="#f5d0a9" stroke="#78350f"/><rect x="27" y="21" width="22" height="5" rx="3" fill="#451a03"/>',
+          'me',
+          false,
+          '진한 쇼콜라 에끌레어!! 🍫✨'
+        );
+        showSeatSpeechBubble('me', '겉은 바삭하고 안엔 바닐라 크림 꽉 찼어! 달콤해 🍫');
+        if (typeof triggerRandomCompanionReaction === 'function') {
+          triggerRandomCompanionReaction(['역시 디저트 본고장 파리라 에끌레어 수준이 다르네 ✨', '샴페인이랑 에끌레어 조합 의외로 천상계임 🥂']);
+        }
+        renderAllVisuals();
+        if (!fromRemote) sendMultiplayerEvent({ type: 'EAT_DISH', dish: 'eclair', actor: appState.myName, state: exportSyncPayload() });
+      };
+
+      window.eatMontblanc = function (fromRemote = false) {
+        if (!fromRemote && appState.montblancLeft <= 0) {
+          appState.montblancOrdered = true;
+          appState.montblancLeft = 6;
+          appState.billQty.montblanc = (appState.billQty.montblanc || 0) + 1;
+          showToastMsg('🌰 오리지널 몽블랑 디저트가 새로 세팅되었습니다! (+22,000원)');
+          renderAllVisuals();
+          return;
+        }
+        appState.montblancLeft = Math.max(0, appState.montblancLeft - 1);
+        appState.eatenPiecesTotal += 1;
+        animateFoodToMouth(
+          'dishSlot-montblanc',
+          '<path d="M27,32 Q38,14 49,32 Z" fill="#a16207" stroke="#fef3c7" stroke-width="1"/><circle cx="38" cy="19" r="3" fill="#78350f"/>',
+          'me',
+          false,
+          '부드러운 몽블랑 밤크림!! 🌰❄️'
+        );
+        showSeatSpeechBubble('me', '몽블랑 밤 크림 진짜 고소하고 고급지다 🌰💛');
+        if (typeof triggerRandomCompanionReaction === 'function') {
+          triggerRandomCompanionReaction(['위에 슈가파우더 눈처럼 올라간 거 봐 너무 예쁘다 🌰✨', '달지 않고 밤 풍미 진해서 계속 들어가네!']);
+        }
+        renderAllVisuals();
+        if (!fromRemote) sendMultiplayerEvent({ type: 'EAT_DISH', dish: 'montblanc', actor: appState.myName, state: exportSyncPayload() });
+      };
+
+      // 와인/샴페인 짠! 손모아 부딪히고 마시는 애니메이션!
+      function animateParisGlassClinkAndDrink(kind) {
+        const layer = document.getElementById('interactionAnimLayer');
+        const centerAnchor = document.getElementById('tableCenterAnchor');
+        if (!layer || !centerAnchor) return;
+        const center = getArenaRelativeCenter(centerAnchor);
+
+        const isChamp = kind === 'champagne';
+        const glassSvg = isChamp ? `
+          <svg viewBox="0 0 60 70" style="width:100%;height:100%;filter:drop-shadow(0 6px 10px rgba(0,0,0,0.68));">
+            <polygon points="22,10 38,10 35,40 25,40" fill="rgba(255,255,255,0.28)" stroke="#fef9c3" stroke-width="1.6"/>
+            <polygon points="23.2,17 36.8,17 34.4,38.5 25.6,38.5" fill="#fde047" opacity="0.9"/>
+            <circle cx="28" cy="30" r="1" fill="#fff"/><circle cx="32" cy="24" r="1.1" fill="#fff"/>
+            <line x1="30" y1="40" x2="30" y2="60" stroke="#fef08a" stroke-width="2.2"/>
+            <ellipse cx="30" cy="61" rx="9" ry="2.5" fill="rgba(254,240,138,0.5)" stroke="#fef08a" stroke-width="1.2"/>
+          </svg>
+        ` : `
+          <svg viewBox="0 0 60 70" style="width:100%;height:100%;filter:drop-shadow(0 6px 10px rgba(0,0,0,0.68));">
+            <path d="M 16,24 C 16,42 44,42 44,24 L 41,10 L 19,10 Z" fill="rgba(255,255,255,0.26)" stroke="#f8fafc" stroke-width="1.6"/>
+            <path d="M 17.5,24 C 18,39.5 42,39.5 42.5,24 Z" fill="#9f1239"/>
+            <line x1="30" y1="38" x2="30" y2="60" stroke="#e2e8f0" stroke-width="2.2"/>
+            <ellipse cx="30" cy="61" rx="9.5" ry="2.6" fill="rgba(255,255,255,0.48)" stroke="#e2e8f0" stroke-width="1.2"/>
+          </svg>
+        `;
+
+        const seatsList = getSeatedCompanions();
+        const sources = [{ el: document.getElementById('myPortraitContainer'), dx: 0, dy: 22, isMe: true }];
+        seatsList.forEach((p, idx) => {
+          if (p) {
+            const el = document.getElementById(`seatPortrait-${idx + 1}`);
+            const offs = [{ dx: -22, dy: -16 }, { dx: 0, dy: -24 }, { dx: 22, dy: -16 }];
+            sources.push({ el, ...offs[idx], isMe: false });
+          }
+        });
+
+        // 1단계: 모든 자리에서 와인잔/샴페인잔이 테이블 중앙으로 모여 짠!
+        sources.forEach(src => {
+          if (!src.el) return;
+          const start = getArenaRelativeCenter(src.el);
+          const handEl = document.createElement('div');
+          handEl.style.cssText = `
+            position:absolute;left:${start.x}px;top:${start.y}px;width:54px;height:62px;
+            transform:translate(-50%,-50%) rotate(0deg);
+            transition:left 0.34s cubic-bezier(0.22,1,0.36,1), top 0.34s cubic-bezier(0.22,1,0.36,1), transform 0.34s ease;
+            z-index:42;pointer-events:none;
+          `;
+          handEl.innerHTML = glassSvg;
+          layer.appendChild(handEl);
+
+          // 중앙으로 모이기
+          requestAnimationFrame(() => {
+            handEl.style.left = `${center.x + src.dx}px`;
+            handEl.style.top = `${center.y + src.dy}px`;
+            handEl.style.transform = `translate(-50%,-50%) rotate(${src.dx < 0 ? 12 : src.dx > 0 ? -12 : 0}deg)`;
+          });
+
+          // 2단계: 짠! 한 후 각자 입으로 가져가 기울여 마시는 모션!
+          setTimeout(() => {
+            handEl.style.left = `${start.x}px`;
+            handEl.style.top = `${start.y - 6}px`;
+            handEl.style.transform = `translate(-50%,-50%) rotate(-24deg) scale(0.92)`;
+            src.el.classList.add('chewing-active');
+          }, 560);
+
+          setTimeout(() => {
+            src.el.classList.remove('chewing-active');
+            handEl.remove();
+          }, 1150);
+        });
+
+        // 중앙 짠! 스파클 배너 & 유리잔 소리
+        setTimeout(() => {
+          if (isChamp) playSomaekFizzSfx(); else playSojuClinkSfx();
+          const burst = document.createElement('div');
+          burst.style.cssText = `position:absolute;left:${center.x}px;top:${center.y}px;transform:translate(-50%,-50%);z-index:45;pointer-events:none;`;
+          burst.innerHTML = `
+            <div style="padding:7px 16px;border-radius:9999px;background:linear-gradient(90deg,#fbbf24,#f43f5e);color:#fff;font-weight:900;font-size:13.5px;box-shadow:0 0 28px rgba(251,191,36,0.95);white-space:nowrap;">
+              ${isChamp ? '🥂 챙~!! 에펠탑 앞에서 샴페인 축배!! ✨' : '🍷 챙~!! Santé(짠)! 와인 한 모금!! ✨'}
+            </div>
+          `;
+          layer.appendChild(burst);
+          setTimeout(() => burst.remove(), 950);
+        }, 320);
+      }
+
+      // 와인/샴페인 마시기 함수에 부딪히고 마시는 애니메이션 연결
+      window.drinkRedWine = function (fromRemote = false) {
+        if (!fromRemote && appState.redWineLeft <= 0) {
+          appState.redWineOrdered = true;
+          appState.redWineLeft = 6;
+          appState.billQty.redWine = (appState.billQty.redWine || 0) + 1;
+          showToastMsg('🍷 보르도 그랑크뤼 새 와인을 디캔팅해 올렸습니다! (+68,000원)');
+          renderAllVisuals();
+          return;
+        }
+        appState.redWineOrdered = true;
+        appState.redWineLeft = Math.max(0, appState.redWineLeft - 1);
+        if (appState.redWineLeft === 0) appState.emptyBottles += 1;
+        appState.drunkPct = Math.min(100, appState.drunkPct + 11);
+        checkDrunkFestival();
+
+        animateParisGlassClinkAndDrink('wine');
+        showSeatSpeechBubble('me', '와인잔 부딪히고... Santé(짠)~! 향 진짜 좋다 🍷✨');
+        if (typeof triggerRandomCompanionReaction === 'function') {
+          triggerRandomCompanionReaction(['Santé~! 보르도 와인 부케가 입안 가득 퍼지네 🍷', '스테이크랑 와인 같이 먹으니까 천국이 따로 없다 💖']);
+        }
+        appendLocalChat(appState.myName, '🍷 다같이 레드와인 잔을 부딪히며 우아하게 짠~! Santé! ✨', 'action');
+        renderAllVisuals();
+        if (!fromRemote) sendMultiplayerEvent({ type: 'WINE_CLINK', kind: 'wine', actor: appState.myName, state: exportSyncPayload() });
+      };
+
+      window.drinkChampagne = function (fromRemote = false) {
+        if (!fromRemote && appState.champagneLeft <= 0) {
+          appState.champagneOrdered = true;
+          appState.champagneLeft = 6;
+          appState.billQty.champagne = (appState.billQty.champagne || 0) + 1;
+          showToastMsg('🥂 돔 페리뇽 빈티지 샴페인을 새로 땄습니다! (+85,000원)');
+          renderAllVisuals();
+          return;
+        }
+        appState.champagneOrdered = true;
+        appState.champagneLeft = Math.max(0, appState.champagneLeft - 1);
+        if (appState.champagneLeft === 0) appState.emptyBottles += 1;
+        appState.drunkPct = Math.min(100, appState.drunkPct + 12);
+        checkDrunkFestival();
+
+        animateParisGlassClinkAndDrink('champagne');
+        launchManualFireworkBarrage(true);
+        showSeatSpeechBubble('me', '에펠탑 앞에서 골드 샴페인 축배!! 치얼스~!! 🥂🗼');
+        if (typeof triggerRandomCompanionReaction === 'function') {
+          triggerRandomCompanionReaction(['황금빛 스파클링 기포 너무 영롱해!! 오늘 밤을 위하여 🥂✨', '에끌레어랑 마시니까 달콤 톡톡 최고다!']);
+        }
+        appendLocalChat(appState.myName, '🥂 다같이 골드 샴페인 잔을 부딪히며 축배!! 🗼✨', 'action');
+        renderAllVisuals();
+        if (!fromRemote) sendMultiplayerEvent({ type: 'WINE_CLINK', kind: 'champagne', actor: appState.myName, state: exportSyncPayload() });
+      };
+
+      // 맥주 클릭 시에도 잔 들고 마시는 모션 보이게 보강
+      const _prevDrinkBeerV12 = window.drinkBeer;
+      window.drinkBeer = function (fromRemote = false) {
+        _prevDrinkBeerV12(fromRemote);
+        animateFoodToMouth(
+          'dishSlot-beer',
+          '<rect x="31" y="18" width="14" height="17" rx="2" fill="#f59e0b" stroke="#fff"/><rect x="31" y="16" width="14" height="5" rx="2" fill="#fff"/>',
+          'me',
+          true,
+          '벌컥벌컥~ 살얼음 맥주 캬!! 🍺'
+        );
+      };
+
+      // 랜덤 안주 먹기에 스테이크·에끌레어·몽블랑 연결
+      const _prevEatRandomV12 = window.eatRandomAnju;
+      window.eatRandomAnju = function () {
+        if (appState.isParisMode) {
+          const pool = [];
+          if (appState.steakOrdered && appState.steakLeft > 0) pool.push(window.eatSteak);
+          if (appState.croissantOrdered && appState.croissantLeft > 0) pool.push(window.eatCroissant);
+          if (appState.cheesePlatterOrdered && appState.cheesePlatterLeft > 0) pool.push(window.eatCheesePlatter);
+          if (appState.eclairOrdered && appState.eclairLeft > 0) pool.push(window.eatEclair);
+          if (appState.montblancOrdered && appState.montblancLeft > 0) pool.push(window.eatMontblanc);
+          if (pool.length) { pool[Math.floor(Math.random() * pool.length)](); return; }
+        }
+        _prevEatRandomV12();
+      };
+
+      // 스테이크 · 에끌레어 · 몽블랑 고화질 음식 SVG 렌더링
+      const _prevRenderDishesV12 = renderAllDishesSVG;
+      renderAllDishesSVG = function () {
+        _prevRenderDishesV12();
+
+        const stSlot = document.getElementById('dishSlot-steak');
+        if (stSlot) {
+          if (appState.steakOrdered) {
+            stSlot.classList.remove('hidden');
+            const cuts = [
+              { x: 48, y: 50, r: -14 }, { x: 64, y: 47, r: -6 }, { x: 80, y: 48, r: 4 },
+              { x: 54, y: 65, r: -8 }, { x: 71, y: 64, r: 2 }, { x: 88, y: 63, r: 12 }
+            ];
+            let slices = '';
+            for (let i = 0; i < appState.steakLeft; i++) {
+              const c = cuts[i];
+              slices += `
+                <g transform="translate(${c.x},${c.y}) rotate(${c.r})">
+                  <rect x="-12" y="-7.5" width="24" height="15" rx="4" fill="#5c1a1b" stroke="#2e0c0d" stroke-width="1.4"/>
+                  <ellipse cx="0" cy="0" rx="9" ry="4.8" fill="#e11d48" opacity="0.85"/>
+                  <line x1="-8" y1="-4" x2="-3" y2="4" stroke="#290a0a" stroke-width="1.5" opacity="0.65"/>
+                  <line x1="2" y1="-4" x2="7" y2="4" stroke="#290a0a" stroke-width="1.5" opacity="0.65"/>
+                </g>
+              `;
+            }
+            document.getElementById('steakSvgHolder').innerHTML = `
+              <svg viewBox="0 0 156 114" style="width:100%;height:100%;filter:drop-shadow(0 8px 14px rgba(0,0,0,0.68));">
+                <ellipse cx="78" cy="60" rx="68" ry="42" fill="#18181b" stroke="#d97706" stroke-width="2.4"/>
+                <ellipse cx="78" cy="60" rx="58" ry="34" fill="#27272a"/>
+                <!-- 아스파라거스 & 구운 방울토마토 & 허브 갈릭 버터 -->
+                <line x1="28" y1="76" x2="64" y2="83" stroke="#22c55e" stroke-width="3.5" stroke-linecap="round"/>
+                <line x1="32" y1="81" x2="68" y2="88" stroke="#16a34a" stroke-width="3.5" stroke-linecap="round"/>
+                <circle cx="114" cy="48" r="6" fill="#dc2626" stroke="#fca5a5" stroke-width="0.9"/>
+                <circle cx="118" cy="62" r="5.5" fill="#b91c1c"/>
+                ${slices || '<text x="78" y="62" text-anchor="middle" font-size="11" font-weight="900" fill="#fca5a5">스테이크 완식!</text>'}
+                ${appState.steakLeft > 0 ? `<rect x="66" y="51" width="11" height="8" rx="2" fill="#fde047" stroke="#eab308" stroke-width="1" transform="rotate(-12 71 55)"/><circle cx="71" cy="55" r="1.4" fill="#16a34a"/>` : ''}
+                ${appState.steakLeft > 0 ? `<path d="M 60,32 Q 55,20 62,11 M 86,32 Q 91,20 84,11" fill="none" stroke="#fff" stroke-width="2" opacity="0.65" class="steam-wisp"/>` : ''}
+              </svg>
+            `;
+            document.getElementById('steakCountPill').textContent = `${appState.steakLeft}/6`;
+          } else stSlot.classList.add('hidden');
+        }
+
+        const ecSlot = document.getElementById('dishSlot-eclair');
+        if (ecSlot) {
+          if (appState.eclairOrdered) {
+            ecSlot.classList.remove('hidden');
+            const ecCoords = [{ x: 46, y: 46, c: '#451a03' }, { x: 74, y: 46, c: '#b45309' }, { x: 102, y: 46, c: '#451a03' }, { x: 46, y: 69, c: '#be123c' }, { x: 74, y: 69, c: '#451a03' }, { x: 102, y: 69, c: '#b45309' }];
+            let ecItems = '';
+            for (let i = 0; i < appState.eclairLeft; i++) {
+              const e = ecCoords[i];
+              ecItems += `
+                <g transform="translate(${e.x},${e.y})">
+                  <rect x="-12" y="-6.5" width="24" height="13" rx="6.5" fill="#f3d0a4" stroke="#d97706" stroke-width="1"/>
+                  <rect x="-11" y="-6" width="22" height="7" rx="4" fill="${e.c}"/>
+                  <path d="M-7,-3 Q0,-5 7,-3" fill="none" stroke="#fde047" stroke-width="1" opacity="0.8"/>
+                  <rect x="2" y="-4.5" width="3" height="2.5" fill="#fef08a"/>
+                </g>
+              `;
+            }
+            document.getElementById('eclairSvgHolder').innerHTML = `
+              <svg viewBox="0 0 148 108" style="width:100%;height:100%;filter:drop-shadow(0 7px 11px rgba(0,0,0,0.58));">
+                <rect x="14" y="22" width="120" height="70" rx="14" fill="#ffffff" stroke="#fbbf24" stroke-width="2.2"/>
+                <rect x="19" y="27" width="110" height="60" rx="10" fill="#fffbeb" stroke="#fde68a" stroke-width="1"/>
+                ${ecItems || '<text x="74" y="60" text-anchor="middle" font-size="11" font-weight="800" fill="#b45309">빈 접시</text>'}
+              </svg>
+            `;
+            document.getElementById('eclairCountPill').textContent = `${appState.eclairLeft}/6`;
+          } else ecSlot.classList.add('hidden');
+        }
+
+        const mbSlot = document.getElementById('dishSlot-montblanc');
+        if (mbSlot) {
+          if (appState.montblancOrdered) {
+            mbSlot.classList.remove('hidden');
+            const mbCoords = [{ x: 47, y: 47 }, { x: 74, y: 46 }, { x: 101, y: 47 }, { x: 47, y: 71 }, { x: 74, y: 72 }, { x: 101, y: 71 }];
+            let mbItems = '';
+            for (let i = 0; i < appState.montblancLeft; i++) {
+              const m = mbCoords[i];
+              mbItems += `
+                <g transform="translate(${m.x},${m.y})">
+                  <ellipse cx="0" cy="6" rx="11" ry="4" fill="#fef3c7" stroke="#d97706" stroke-width="0.9"/>
+                  <path d="M-10,6 Q-7,-9 0,-11 Q7,-9 10,6 Z" fill="#a16207" stroke="#78350f" stroke-width="0.9"/>
+                  <path d="M-8,3 Q0,0 8,3 M-6,-1 Q0,-4 6,-1 M-4,-5 Q0,-7 4,-5" fill="none" stroke="#fde68a" stroke-width="1.1" opacity="0.85"/>
+                  <circle cx="0" cy="-10" r="2.8" fill="#78350f" stroke="#fef08a" stroke-width="0.6"/>
+                  <circle cx="-2" cy="-7" r="0.8" fill="#fff"/><circle cx="2.5" cy="-5" r="0.8" fill="#fff"/>
+                </g>
+              `;
+            }
+            document.getElementById('montblancSvgHolder').innerHTML = `
+              <svg viewBox="0 0 148 108" style="width:100%;height:100%;filter:drop-shadow(0 7px 11px rgba(0,0,0,0.58));">
+                <ellipse cx="74" cy="58" rx="64" ry="38" fill="#ffffff" stroke="#d97706" stroke-width="2.2"/>
+                <ellipse cx="74" cy="58" rx="54" ry="31" fill="#fff7ed" stroke="#fed7aa" stroke-width="1"/>
+                ${mbItems || '<text x="74" y="61" text-anchor="middle" font-size="11" font-weight="800" fill="#92400e">몽블랑 완식!</text>'}
+              </svg>
+            `;
+            document.getElementById('montblancCountPill').textContent = `${appState.montblancLeft}/6`;
+          } else mbSlot.classList.add('hidden');
+        }
+      };
+
+      // 메뉴 주문 처리에 스테이크·에끌레어·몽블랑 추가 + 흑인 웨이터 대사
+      const _prevOrderV12 = window.orderMenuItem;
+      window.orderMenuItem = function (itemKey, fromRemote = false, actorName = null) {
+        const pMap = {
+          steak: ['steakOrdered', 'steakLeft', 6, '🧑‍🍳 흑인 소믈리에 웨이터: "Bon appétit! 최상급 샤또브리앙 안심 스테이크 대령했습니다!"'],
+          eclair: ['eclairOrdered', 'eclairLeft', 6, '🧑‍🍳 흑인 소믈리에 웨이터: "Voilà! 셰프가 갓 구운 쇼콜라 에끌레어입니다!"'],
+          montblanc: ['montblancOrdered', 'montblancLeft', 6, '🧑‍🍳 흑인 소믈리에 웨이터: "파리 시그니처 오리지널 몽블랑 디저트 나왔습니다!"']
+        };
+        if (pMap[itemKey]) {
+          closeMenuModal();
+          const [op, lp, maxC, line] = pMap[itemKey];
+          appState[op] = true; appState[lp] = maxC;
+          appState.billQty[itemKey] = (appState.billQty[itemKey] || 0) + 1;
+          syncWaiterAppearance();
+          triggerChefWalkIn(line, () => renderAllVisuals());
+          renderAllVisuals();
+          appendLocalChat(actorName || appState.myName, `🍽️ [${MENU_CATALOG[itemKey].name}] 주문 완료!`, 'action');
+          if (!fromRemote) sendMultiplayerEvent({ type: 'ORDER_ITEM', itemKey, actor: appState.myName, state: exportSyncPayload() });
+          return;
+        }
+        _prevOrderV12(itemKey, fromRemote, actorName);
+      };
+
+      // ==================== 6. 초고화질 에펠탑 스카이 캔버스 (#parisEiffelCanvasV12) ====================
+      const skyHeader = document.querySelector('.pocha-sky-header');
+      let hqParisCanvas = null;
+      let hqParisCtx = null;
+      if (skyHeader) {
+        hqParisCanvas = document.createElement('canvas');
+        hqParisCanvas.id = 'parisEiffelCanvasV12';
+        hqParisCanvas.className = 'hidden';
+        hqParisCanvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:8;pointer-events:none;';
+        skyHeader.insertBefore(hqParisCanvas, skyHeader.querySelector('.sky-top-bar'));
+        hqParisCtx = hqParisCanvas.getContext('2d');
+      }
+
+      const hqStars = Array.from({ length: 65 }, () => ({
+        x: Math.random(), y: Math.random() * 0.62, r: 0.5 + Math.random() * 1.4, ph: Math.random() * Math.PI * 2
+      }));
+      const hqSparkles = Array.from({ length: 130 }, () => ({
+        rx: (Math.random() - 0.5), ry: Math.random(), ph: Math.random() * Math.PI * 2, sp: 3 + Math.random() * 5
+      }));
+
+      let parisSkyTick = 0;
+      function drawDetailedEiffelSkyLoop() {
+        requestAnimationFrame(drawDetailedEiffelSkyLoop);
+        if (!appState.isParisMode || !hqParisCanvas || !hqParisCtx) return;
+
+        const rect = hqParisCanvas.parentElement.getBoundingClientRect();
+        const w = Math.max(320, Math.floor(rect.width));
+        const h = Math.max(150, Math.floor(rect.height));
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        if (hqParisCanvas.width !== Math.floor(w * dpr) || hqParisCanvas.height !== Math.floor(h * dpr)) {
+          hqParisCanvas.width = Math.floor(w * dpr);
+          hqParisCanvas.height = Math.floor(h * dpr);
+        }
+        const c = hqParisCtx;
+        c.setTransform(dpr, 0, 0, dpr, 0, 0);
+        parisSkyTick += 0.032;
+
+        const horizonY = h * 0.70;
+        const cx = w * 0.5;
+        const topY = h * 0.08;
+        const baseY = horizonY;
+
+        // 1. 깊은 파리 미드나잇 오로라 퍼플-골드 밤하늘
+        const skyG = c.createLinearGradient(0, 0, 0, horizonY);
+        skyG.addColorStop(0, '#04030e');
+        skyG.addColorStop(0.5, '#171033');
+        skyG.addColorStop(0.88, '#361c47');
+        skyG.addColorStop(1, '#542a4a');
+        c.fillStyle = skyG;
+        c.fillRect(0, 0, w, horizonY);
+
+        // 별 & 초승달
+        hqStars.forEach(s => {
+          const a = 0.3 + 0.55 * Math.sin(parisSkyTick + s.ph);
+          c.fillStyle = `rgba(255, 248, 225, ${a.toFixed(2)})`;
+          c.beginPath(); c.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2); c.fill();
+        });
+        c.fillStyle = '#fef08a';
+        c.beginPath(); c.arc(w * 0.84, h * 0.24, 12, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#140e2d';
+        c.beginPath(); c.arc(w * 0.84 + 5, h * 0.24 - 2, 11, 0, Math.PI * 2); c.fill();
+
+        // 2. 파리 오스만 양식 스카이라인 + 몽마르트르 사크레쾨르 실루엣 + 가로등 불빛
+        c.fillStyle = '#120b24';
+        for (let x = 0; x < w; x += 28) {
+          const bh = 12 + ((x * 29) % 20);
+          c.fillRect(x, horizonY - bh, 26, bh);
+          // 지붕 굴뚝 & 창문 작은 불빛
+          c.fillStyle = 'rgba(253, 224, 71, 0.35)';
+          if (x % 56 === 0) c.fillRect(x + 6, horizonY - bh + 5, 3, 4);
+          if (x % 84 === 0) c.fillRect(x + 15, horizonY - bh + 7, 3, 4);
+          c.fillStyle = '#120b24';
+        }
+        // 에펠탑 뒤 파리 강변 황금 후광
+        const aura = c.createRadialGradient(cx, (topY + baseY) * 0.58, 10, cx, (topY + baseY) * 0.58, h * 0.55);
+        aura.addColorStop(0, 'rgba(251, 191, 36, 0.32)');
+        aura.addColorStop(0.6, 'rgba(217, 119, 6, 0.08)');
+        aura.addColorStop(1, 'rgba(217, 119, 6, 0)');
+        c.fillStyle = aura;
+        c.fillRect(0, 0, w, horizonY);
+
+        // 3. 꼭대기에서 360도 회전하는 듀얼 황금 서치라이트 광선!
+        const ang = Math.sin(parisSkyTick * 0.7) * 0.55;
+        [ang, ang + Math.PI].forEach(a => {
+          c.save();
+          c.translate(cx, topY + 6);
+          c.rotate(a);
+          const beam = c.createLinearGradient(0, 0, w * 0.55, 0);
+          beam.addColorStop(0, 'rgba(254, 249, 195, 0.65)');
+          beam.addColorStop(0.5, 'rgba(253, 224, 71, 0.16)');
+          beam.addColorStop(1, 'rgba(253, 224, 71, 0)');
+          c.fillStyle = beam;
+          c.beginPath();
+          c.moveTo(0, -1); c.lineTo(w * 0.55, -26); c.lineTo(w * 0.55, 26); c.lineTo(0, 1);
+          c.closePath();
+          c.fill();
+          c.restore();
+        });
+
+        // 4. 초고퀄리티 에펠탑 (외곽 곡선 + 3단 전망대 + 내부 철골 트러스 X자 교차 + 하단 아치!)
+        const towerH = baseY - topY;
+        const halfBase = Math.min(54, h * 0.24);
+        const wAt = r => 3 + Math.pow(r, 1.85) * (halfBase - 3); // r: 0(꼭대기) ~ 1(바닥)
+
+        // 탑 전체 따뜻한 황금 그라데이션 실루엣
+        const towerG = c.createLinearGradient(cx, topY, cx, baseY);
+        towerG.addColorStop(0, '#fef08a');
+        towerG.addColorStop(0.45, '#f59e0b');
+        towerG.addColorStop(1, '#92400e');
+
+        c.fillStyle = 'rgba(217, 119, 6, 0.36)';
+        c.beginPath();
+        c.moveTo(cx - 2, topY + 8);
+        for (let i = 1; i <= 20; i++) {
+          const r = i / 20;
+          c.lineTo(cx + wAt(r), topY + 8 + r * (towerH - 8));
+        }
+        c.lineTo(cx + halfBase * 0.56, baseY);
+        c.arc(cx, baseY, halfBase * 0.56, 0, Math.PI, true);
+        c.lineTo(cx - halfBase, baseY);
+        for (let i = 20; i >= 1; i--) {
+          const r = i / 20;
+          c.lineTo(cx - wAt(r), topY + 8 + r * (towerH - 8));
+        }
+        c.closePath();
+        c.fill();
+
+        // 철골 트러스 X자 격자 구조!
+        c.strokeStyle = 'rgba(254, 240, 138, 0.72)';
+        c.lineWidth = 1.05;
+        const segs = 12;
+        for (let i = 0; i < segs; i++) {
+          const r0 = i / segs, r1 = (i + 1) / segs;
+          const y0 = topY + 8 + r0 * (towerH - 8);
+          const y1 = topY + 8 + r1 * (towerH - 8);
+          const hw0 = wAt(r0), hw1 = wAt(r1);
+          c.beginPath();
+          c.moveTo(cx - hw0, y0); c.lineTo(cx + hw1, y1);
+          c.moveTo(cx + hw0, y0); c.lineTo(cx - hw1, y1);
+          c.moveTo(cx - hw0, y0); c.lineTo(cx + hw0, y0);
+          c.stroke();
+        }
+
+        // 외곽 황금 프레임선 & 하단 샹드마르스 아치(Arch)
+        c.strokeStyle = towerG;
+        c.lineWidth = 2.4;
+        c.beginPath();
+        c.moveTo(cx, topY - 4); c.lineTo(cx, topY + 8);
+        for (let i = 0; i <= 20; i++) {
+          const r = i / 20;
+          const x = cx - wAt(r), y = topY + 8 + r * (towerH - 8);
+          if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+        }
+        for (let i = 0; i <= 20; i++) {
+          const r = i / 20;
+          const x = cx + wAt(r), y = topY + 8 + r * (towerH - 8);
+          if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+        }
+        c.stroke();
+
+        // 하단 아치 곡선
+        c.strokeStyle = '#fde047';
+        c.lineWidth = 2.6;
+        c.beginPath();
+        c.arc(cx, baseY, halfBase * 0.56, Math.PI, 0);
+        c.stroke();
+
+        // 1층 · 2층 · 정상 전망대 발코니 조명!
+        [0.34, 0.62, 0.85].forEach(r => {
+          const dy = topY + 8 + r * (towerH - 8);
+          const dw = wAt(r) + 4;
+          c.fillStyle = '#451a03';
+          c.fillRect(cx - dw, dy - 2.5, dw * 2, 5);
+          c.strokeStyle = '#fef08a';
+          c.lineWidth = 1.6;
+          c.strokeRect(cx - dw, dy - 2.5, dw * 2, 5);
+        });
+
+        // 에펠탑 다이아몬드 플래시 반짝임
+        hqSparkles.forEach(sp => {
+          const py = topY + 10 + sp.ry * (towerH - 14);
+          const px = cx + sp.rx * (wAt(sp.ry) * 1.75);
+          const b = Math.sin(parisSkyTick * sp.sp + sp.ph);
+          if (b > 0.35) {
+            c.fillStyle = b > 0.78 ? '#ffffff' : '#fef08a';
+            c.beginPath(); c.arc(px, py, b > 0.78 ? 1.8 : 1.1, 0, Math.PI * 2); c.fill();
+          }
+        });
+
+        // 꼭대기 비콘 광채
+        const beaconG = c.createRadialGradient(cx, topY + 5, 0, cx, topY + 5, 16);
+        beaconG.addColorStop(0, '#ffffff');
+        beaconG.addColorStop(0.4, 'rgba(254, 240, 138, 0.85)');
+        beaconG.addColorStop(1, 'rgba(254, 240, 138, 0)');
+        c.fillStyle = beaconG;
+        c.beginPath(); c.arc(cx, topY + 5, 16, 0, Math.PI * 2); c.fill();
+
+        // 5. 센강(Seine River) 수면 + 아치형 다리 + 에펠탑 황금 물결 반영!
+        const riverG = c.createLinearGradient(0, horizonY, 0, h);
+        riverG.addColorStop(0, '#1c1130');
+        riverG.addColorStop(1, '#06030d');
+        c.fillStyle = riverG;
+        c.fillRect(0, horizonY, w, h - horizonY);
+
+        // 강변 황금 반사 윤슬
+        for (let i = 0; i < 12; i++) {
+          const ry = horizonY + 3 + i * ((h - horizonY - 6) / 12);
+          const sway = Math.sin(parisSkyTick * 1.6 + i) * 10;
+          const rw = (halfBase * 0.9) * (1 - i * 0.05);
+          c.strokeStyle = `rgba(251, 191, 36, ${(0.5 - i * 0.035).toFixed(2)})`;
+          c.lineWidth = 2;
+          c.beginPath(); c.moveTo(cx - rw + sway, ry); c.lineTo(cx + rw + sway, ry); c.stroke();
+        }
+
+        // 6. 폭죽 파티클도 함께 그리기
+        if (Array.isArray(fireworksRockets)) {
+          fireworksRockets.forEach(r => {
+            const rx = r.x + (r.tx - r.x) * r.progress;
+            const ry = r.y + (r.ty - r.y) * r.progress;
+            c.fillStyle = r.color;
+            c.beginPath(); c.arc(rx, ry, 2.5, 0, Math.PI * 2); c.fill();
+          });
+        }
+        if (Array.isArray(fireworkParticles)) {
+          fireworkParticles.forEach(p => {
+            if (p.alpha > 0) {
+              c.globalAlpha = p.alpha;
+              c.fillStyle = p.color;
+              c.beginPath(); c.arc(p.x, p.y, 2.1, 0, Math.PI * 2); c.fill();
+              c.globalAlpha = 1;
+            }
+          });
+        }
+      }
+      drawDetailedEiffelSkyLoop();
+
+      // ==================== 7. 3차 아주 고급진 프랑스 파리 와인바 내부 배경 (#parisLuxuryBgLayerV12) ====================
+      const arenaEl = document.getElementById('pochaArena');
+      let parisRoomLayer = document.getElementById('parisLuxuryBgLayerV12');
+      if (arenaEl && !parisRoomLayer) {
+        parisRoomLayer = document.createElement('div');
+        parisRoomLayer.id = 'parisLuxuryBgLayerV12';
+        parisRoomLayer.className = 'hidden';
+        parisRoomLayer.innerHTML = '<canvas id="parisLuxuryBgCanvasV12"></canvas>';
+        arenaEl.insertBefore(parisRoomLayer, arenaEl.firstChild);
+      }
+
+      const pRoomCanvas = document.getElementById('parisLuxuryBgCanvasV12');
+      const pCtx = pRoomCanvas ? pRoomCanvas.getContext('2d') : null;
+      const pOffscreen = document.createElement('canvas');
+      const poCtx = pOffscreen.getContext('2d');
+      let lastParisRoomKey = '';
+
+      function drawParisGlow(c, x, y, r, rgb, a) {
+        const g = c.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, `rgba(${rgb}, ${a})`);
+        g.addColorStop(0.45, `rgba(${rgb}, ${(a * 0.45).toFixed(3)})`);
+        g.addColorStop(1, `rgba(${rgb}, 0)`);
+        c.fillStyle = g;
+        c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+      }
+
+      function buildLuxuryParisWineBar() {
+        if (!arenaEl || !pRoomCanvas || !pCtx) return;
+        const w = Math.max(320, arenaEl.clientWidth);
+        const h = Math.max(380, arenaEl.clientHeight);
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const key = `${w}x${h}`;
+        if (key === lastParisRoomKey) return;
+        lastParisRoomKey = key;
+
+        pRoomCanvas.width = Math.floor(w * dpr);
+        pRoomCanvas.height = Math.floor(h * dpr);
+        pOffscreen.width = Math.floor(w * dpr);
+        pOffscreen.height = Math.floor(h * dpr);
+        poCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // 1점 투시 투영 (V11과 동일한 정교한 소실점)
+        const vpX = w * 0.5, vpY = h * 0.35, ffY = h * 0.88, shrink = 0.36;
+        const sc = t => 1 - shrink * t;
+        const L = (t, v) => { const s = sc(t); const yt = vpY * (1 - s), yb = vpY + (ffY - vpY) * s; return { x: vpX * (1 - s), y: yt + (yb - yt) * v }; };
+        const R = (t, v) => { const s = sc(t); const yt = vpY * (1 - s), yb = vpY + (ffY - vpY) * s; return { x: vpX + (w - vpX) * s, y: yt + (yb - yt) * v }; };
+        const F = (u, t) => { const s = sc(t); return { x: vpX + (u * w - vpX) * s, y: vpY + (ffY - vpY) * s }; };
+        const C = (u, t) => { const s = sc(t); return { x: vpX + (u * w - vpX) * s, y: vpY * (1 - s) }; };
+        const quad = (p1, p2, p3, p4, fill) => {
+          poCtx.fillStyle = fill; poCtx.beginPath();
+          poCtx.moveTo(p1.x, p1.y); poCtx.lineTo(p2.x, p2.y); poCtx.lineTo(p3.x, p3.y); poCtx.lineTo(p4.x, p4.y);
+          poCtx.closePath(); poCtx.fill();
+        };
+
+        const tl = L(1, 0), tr = R(1, 0), br = R(1, 1), bl = L(1, 1);
+        const bw = tr.x - tl.x, bh = bl.y - tl.y;
+
+        poCtx.fillStyle = '#0d0714';
+        poCtx.fillRect(0, 0, w, h);
+
+        // 천장 (금장 우물 천장 몰딩)
+        quad(C(0, 0), C(1, 0), tr, tl, '#1b1128');
+        poCtx.strokeStyle = 'rgba(251, 191, 36, 0.38)'; poCtx.lineWidth = 2;
+        [0.2, 0.5, 0.8].forEach(u => {
+          const a = C(u, 0), b = C(u, 1);
+          poCtx.beginPath(); poCtx.moveTo(a.x, a.y); poCtx.lineTo(b.x, b.y); poCtx.stroke();
+        });
+
+        // 좌측 벽 (버건디-플럼 오스만 몰딩 + 황금 테두리 + 파리 테라스 창문)
+        quad(L(0, 0), tl, bl, L(0, 1), '#28152d');
+        quad(L(0, 0.68), L(1, 0.68), L(1, 1), L(0, 1), '#1f0e21');
+        poCtx.strokeStyle = '#d97706'; poCtx.lineWidth = 1.8;
+        const lRail1 = L(0, 0.68), lRail2 = L(1, 0.68);
+        poCtx.beginPath(); poCtx.moveTo(lRail1.x, lRail1.y); poCtx.lineTo(lRail2.x, lRail2.y); poCtx.stroke();
+
+        // 좌측 파리 아치/프렌치 창문 (투시 일치)
+        const w1 = L(0.14, 0.14), w2 = L(0.68, 0.14), w3 = L(0.68, 0.64), w4 = L(0.14, 0.64);
+        poCtx.save();
+        poCtx.beginPath(); poCtx.moveTo(w1.x, w1.y); poCtx.lineTo(w2.x, w2.y); poCtx.lineTo(w3.x, w3.y); poCtx.lineTo(w4.x, w4.y); poCtx.closePath();
+        poCtx.clip();
+        const wg = poCtx.createLinearGradient(w1.x, w1.y, w4.x, w4.y);
+        wg.addColorStop(0, '#0c0824'); wg.addColorStop(0.65, '#3b1c47'); wg.addColorStop(1, '#120b21');
+        poCtx.fillStyle = wg; poCtx.fillRect(0, 0, tl.x, h);
+        drawParisGlow(poCtx, (w1.x + w3.x) * 0.45, (w1.y + w3.y) * 0.45, 24, '253, 224, 71', 0.65);
+        drawParisGlow(poCtx, (w1.x + w3.x) * 0.62, (w1.y + w3.y) * 0.62, 18, '244, 114, 182', 0.45);
+        poCtx.strokeStyle = '#d97706'; poCtx.lineWidth = 2;
+        const wmA = L(0.41, 0.14), wmB = L(0.41, 0.64);
+        poCtx.beginPath(); poCtx.moveTo(wmA.x, wmA.y); poCtx.lineTo(wmB.x, wmB.y); poCtx.stroke();
+        poCtx.restore();
+        poCtx.strokeStyle = '#fbbf24'; poCtx.lineWidth = 3;
+        poCtx.beginPath(); poCtx.moveTo(w1.x, w1.y); poCtx.lineTo(w2.x, w2.y); poCtx.lineTo(w3.x, w3.y); poCtx.lineTo(w4.x, w4.y); poCtx.closePath(); poCtx.stroke();
+
+        // 우측 벽 (천장부터 바닥까지 꽉 찬 마호가니 & 골드 백라이트 와인 셀러!)
+        quad(tr, R(0, 0), R(0, 1), br, '#26142b');
+        const c1 = R(0.12, 0.14), c2 = R(0.90, 0.14), c3 = R(0.90, 0.88), c4 = R(0.12, 0.88);
+        quad(c1, c2, c3, c4, '#24110b');
+        for (let s = 1; s <= 5; s++) {
+          const vp = 0.14 + (0.88 - 0.14) * (s / 6);
+          const sa = R(0.12, vp), sb = R(0.90, vp);
+          poCtx.strokeStyle = 'rgba(251, 191, 36, 0.72)'; poCtx.lineWidth = 1.6;
+          poCtx.beginPath(); poCtx.moveTo(sa.x, sa.y); poCtx.lineTo(sb.x, sb.y); poCtx.stroke();
+          for (let b = 0; b < 7; b++) {
+            const bt = 0.16 + b * 0.105;
+            const bp = R(bt, vp);
+            poCtx.fillStyle = b % 2 === 0 ? '#3b0718' : '#14261a';
+            poCtx.fillRect(bp.x - 2.5, bp.y - 16, 5.5, 15);
+            poCtx.fillStyle = '#fde68a';
+            poCtx.fillRect(bp.x - 1.5, bp.y - 11, 3.5, 5);
+          }
+        }
+        poCtx.strokeStyle = '#d97706'; poCtx.lineWidth = 3;
+        poCtx.beginPath(); poCtx.moveTo(c1.x, c1.y); poCtx.lineTo(c2.x, c2.y); poCtx.lineTo(c3.x, c3.y); poCtx.lineTo(c4.x, c4.y); poCtx.closePath(); poCtx.stroke();
+
+        // 뒷벽 (로열 버건디 벨벳 커튼 + 골드 아치 미러 + 2단 샴페인·와인 바 + 샹들리에 빛)
+        const bGrad = poCtx.createLinearGradient(0, tl.y, 0, bl.y);
+        bGrad.addColorStop(0, '#31153a'); bGrad.addColorStop(0.6, '#210e29'); bGrad.addColorStop(1, '#120817');
+        poCtx.fillStyle = bGrad;
+        poCtx.fillRect(tl.x, tl.y, bw, bh);
+
+        // 양끝 드레이프 벨벳 커튼
+        poCtx.fillStyle = '#4c0519';
+        poCtx.fillRect(tl.x, tl.y, bw * 0.10, bh);
+        poCtx.fillRect(tr.x - bw * 0.10, tl.y, bw * 0.10, bh);
+
+        // 골드 2단 와인바 & 촛대 디캔터
+        const sx1 = tl.x + bw * 0.12, sx2 = tr.x - bw * 0.12;
+        [tl.y + bh * 0.30, tl.y + bh * 0.50].forEach(sy => {
+          const led = poCtx.createLinearGradient(0, sy - 26, 0, sy + 6);
+          led.addColorStop(0, 'rgba(253, 224, 71, 0)');
+          led.addColorStop(0.75, 'rgba(251, 191, 36, 0.38)');
+          led.addColorStop(1, 'rgba(253, 224, 71, 0)');
+          poCtx.fillStyle = led; poCtx.fillRect(sx1, sy - 26, sx2 - sx1, 32);
+          poCtx.fillStyle = '#d97706'; poCtx.fillRect(sx1, sy, sx2 - sx1, 4);
+
+          const cnt = Math.floor((sx2 - sx1) / 18);
+          for (let i = 0; i < cnt; i++) {
+            const bx = sx1 + 8 + i * 18;
+            if (i % 4 === 2) {
+              // 와인잔 행거 / 촛불
+              drawParisGlow(poCtx, bx + 4, sy - 9, 14, '254, 240, 138', 0.72);
+              poCtx.fillStyle = '#fef9c3'; poCtx.fillRect(bx + 2, sy - 10, 4, 10);
+            } else {
+              poCtx.fillStyle = i % 2 === 0 ? '#2b0914' : '#14291d';
+              poCtx.fillRect(bx, sy - 24, 7, 24);
+              poCtx.fillStyle = '#fde047';
+              poCtx.fillRect(bx + 1, sy - 16, 5, 7);
+            }
+          }
+        });
+
+        // 화려한 중앙 크리스탈 샹들리에 & 브라스 램프
+        const chandX = w * 0.5, chandY = h * 0.095;
+        drawParisGlow(poCtx, chandX, chandY, 72, '254, 240, 138', 0.32);
+        poCtx.strokeStyle = '#fbbf24'; poCtx.lineWidth = 2;
+        poCtx.beginPath();
+        poCtx.moveTo(chandX, 0); poCtx.lineTo(chandX, chandY);
+        poCtx.moveTo(chandX - 24, chandY); poCtx.quadraticCurveTo(chandX, chandY + 12, chandX + 24, chandY);
+        poCtx.stroke();
+        [-22, -11, 0, 11, 22].forEach(dx => drawParisGlow(poCtx, chandX + dx, chandY - 2, 10, '255, 248, 210', 0.9));
+
+        // 바닥 (광택 블랙·마호가니 헤링본 마루 + 샴페인골드 반사광 + 접지 그림자)
+        const fG = poCtx.createLinearGradient(0, bl.y, 0, h);
+        fG.addColorStop(0, '#140c1a'); fG.addColorStop(0.5, '#211329'); fG.addColorStop(1, '#0b0610');
+        quad(bl, br, F(1, 0), F(0, 0), fG);
+        poCtx.fillStyle = fG;
+        poCtx.beginPath(); poCtx.moveTo(bl.x, bl.y); poCtx.lineTo(br.x, br.y); poCtx.lineTo(w, h); poCtx.lineTo(0, h); poCtx.closePath(); poCtx.fill();
+
+        poCtx.strokeStyle = 'rgba(251, 191, 36, 0.14)'; poCtx.lineWidth = 1.2;
+        for (let i = -3; i <= 9; i++) {
+          const a = F(i / 6, -0.35), b = F(i / 6, 1);
+          poCtx.beginPath(); poCtx.moveTo(a.x, a.y); poCtx.lineTo(b.x, b.y); poCtx.stroke();
+        }
+        drawParisGlow(poCtx, w * 0.84, h * 0.78, 80, '251, 191, 36', 0.24);
+        drawParisGlow(poCtx, w * 0.14, h * 0.78, 68, '244, 114, 182', 0.18);
+
+        // 테이블 & 의자 접촉 그림자
+        poCtx.fillStyle = 'rgba(0, 0, 0, 0.56)';
+        poCtx.beginPath(); poCtx.ellipse(w * 0.5, h * 0.76, w * 0.30, h * 0.08, 0, 0, Math.PI * 2); poCtx.fill();
+        poCtx.beginPath(); poCtx.ellipse(w * 0.5, h * 0.94, w * 0.14, h * 0.045, 0, 0, Math.PI * 2); poCtx.fill();
+      }
+
+      let pRoomTick = 0;
+      function loopLuxuryParisWineBar() {
+        requestAnimationFrame(loopLuxuryParisWineBar);
+        if (!appState.isParisMode || !parisRoomLayer || !pRoomCanvas || !pCtx) return;
+        buildLuxuryParisWineBar();
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        pCtx.setTransform(1, 0, 0, 1, 0, 0);
+        pCtx.drawImage(pOffscreen, 0, 0);
+        pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        pRoomTick += 0.03;
+        drawParisGlow(pCtx, logicalW * 0.5, logicalH * 0.095, 76, '254, 240, 138', 0.1 + 0.05 * Math.sin(pRoomTick * 2));
+      }
+      loopLuxuryParisWineBar();
+
+      // ==================== 8. 비행기에 캐릭터 태우고 광안리 ➔ 프랑스 파리 슈웅~ 이동 컷신! ====================
+      function playJetWhooshSfx() {
+        const ctx = typeof getAudioCtx === 'function' ? getAudioCtx() : null;
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const len = Math.floor(ctx.sampleRate * 1.4);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(240, now);
+        bp.frequency.exponentialRampToValueAtTime(1400, now + 0.7);
+        bp.frequency.exponentialRampToValueAtTime(320, now + 1.38);
+        bp.Q.value = 1.2;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 1.38);
+        src.connect(bp); bp.connect(gain); gain.connect(ctx.destination);
+        src.start(now);
+      }
+
+      function playParisFlightCutscene(onLanded) {
+        const old = document.getElementById('parisJetCutsceneModal');
+        if (old) old.remove();
+
+        const passengers = [
+          { style: appState.myStyle, name: appState.myName, key: 'me' },
+          ...getSeatedCompanions().filter(Boolean).slice(0, 3).map((p, idx) => ({ style: p.style, name: p.shortName || p.name, key: String(idx + 1) }))
+        ];
+
+        const windowFacesHTML = passengers.map((ps, idx) => `
+          <div class="plane-window-face" title="${escapeHtml(ps.name)}">
+            ${renderRealisticPortraitSVG(ps.style, 0, ps.key === 'me' ? 'me' : `jet_${idx}_${ps.key}`)}
+          </div>
+        `).join('');
+
+        const modal = document.createElement('div');
+        modal.id = 'parisJetCutsceneModal';
+        modal.innerHTML = `
+          <div class="flight-card-frame">
+            <div class="flight-sky-box">
+              <!-- 별 & 지도 비행 항로 곡선 SVG -->
+              <svg viewBox="0 0 640 250" style="position:absolute;inset:0;width:100%;height:100%;">
+                <circle cx="95" cy="44" r="1.4" fill="#fff"/><circle cx="210" cy="36" r="1.6" fill="#fde047"/>
+                <circle cx="330" cy="52" r="1.3" fill="#fff"/><circle cx="445" cy="30" r="1.6" fill="#fff"/>
+                <circle cx="520" cy="64" r="1.4" fill="#fde047"/>
+                <!-- 한국 부산 광안대교 출발지 -->
+                <path d="M 18,210 Q 52,186 86,210" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+                <line x1="10" y1="212" x2="94" y2="212" stroke="#93c5fd" stroke-width="2"/>
+                <text x="52" y="232" text-anchor="middle" font-size="11" font-weight="900" fill="#bae6fd">🇰🇷 부산 광안리</text>
+
+                <!-- 비행 항로 점선 아치 -->
+                <path d="M 52,174 Q 320,18 572,150" fill="none" stroke="#fde047" stroke-width="2.5" stroke-dasharray="6 6" opacity="0.78"/>
+
+                <!-- 프랑스 파리 에펠탑 목적지 -->
+                <path d="M 572,118 L 560,210 L 584,210 Z" fill="rgba(251,191,36,0.35)" stroke="#fbbf24" stroke-width="2"/>
+                <text x="572" y="232" text-anchor="middle" font-size="11" font-weight="900" fill="#fde047">🇫🇷 프랑스 파리</text>
+              </svg>
+
+              <!-- 캐릭터들이 창문에 타고 날아가는 비행기!! -->
+              <div class="animated-jet-wrapper">
+                <!-- 비행기 꼬리/동체 SVG -->
+                <svg viewBox="0 0 210 90" style="width:100%;height:100%;filter:drop-shadow(0 8px 14px rgba(0,0,0,0.85));">
+                  <!-- 날개 & 꼬리 -->
+                  <polygon points="88,46 58,76 80,76 118,48" fill="#cbd5e1" stroke="#64748b" stroke-width="1"/>
+                  <polygon points="18,40 8,14 34,14 48,40" fill="#dc2626"/>
+                  <!-- 비행기 흰색 동체 -->
+                  <path d="M 16,44 C 16,32 32,26 60,26 L 154,26 C 178,26 198,35 198,46 C 198,55 180,60 154,60 L 42,60 C 24,60 16,52 16,44 Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+                  <!-- 조종석 유리 -->
+                  <path d="M 168,29 Q 186,33 192,42 L 168,42 Z" fill="#0284c7"/>
+                  <!-- 비행기 뒷바람 스피드 라인 -->
+                  <line x1="-22" y1="36" x2="6" y2="36" stroke="#fde047" stroke-width="2.2" stroke-linecap="round"/>
+                  <line x1="-30" y1="48" x2="4" y2="48" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/>
+                </svg>
+                <!-- 비행기 창문에 쏙 들어간 캐릭터들 얼굴! -->
+                <div style="position:absolute;left:42px;top:29px;display:flex;gap:3px;align-items:center;">
+                  ${windowFacesHTML}
+                </div>
+              </div>
+            </div>
+            <div style="padding:14px 18px;text-align:center;">
+              <div style="font-size:17px;font-weight:900;color:#fde68a;">✈️ 슈우웅~!! 부산 광안리에서 프랑스 파리로 비행 중!</div>
+              <div style="font-size:12px;color:#cbd5e1;margin-top:4px;">잠시 후 에펠탑 아래 최고급 파리 와인바에 도착합니다 (스테이크·에끌레어·몽블랑 세팅 중!)</div>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(modal);
+        playJetWhooshSfx();
+
+        setTimeout(() => {
+          modal.style.opacity = '0';
+          setTimeout(() => {
+            modal.remove();
+            if (onLanded) onLanded();
+          }, 400);
+        }, 2450);
+      }
+
+      // ==================== 9. 3차 파리 전환 & 1차 복귀 연결 (모든 신규 기능 통합) ====================
+      function syncParisAndPochaLayers() {
+        const isP = Boolean(appState.isParisMode);
+        if (hqParisCanvas) hqParisCanvas.classList.toggle('hidden', !isP);
+        if (parisRoomLayer) parisRoomLayer.classList.toggle('hidden', !isP);
+        syncWaiterAppearance();
+      }
+
+      const _prevTransParisV12 = window.transitionToParisThirdRound;
+      window.transitionToParisThirdRound = function (fromRemote = false) {
+        if (fromRemote) {
+          _prevTransParisV12(true);
+          appState.steakOrdered = true; appState.steakLeft = 6;
+          appState.eclairOrdered = true; appState.eclairLeft = 6;
+          appState.montblancOrdered = true; appState.montblancLeft = 6;
+          appState.billQty.steak = 1; appState.billQty.eclair = 1; appState.billQty.montblanc = 1;
+          syncParisAndPochaLayers();
+          renderAllVisuals();
+          return;
+        }
+
+        // 먼저 비행기 타고 슈우웅~ 이동 연출!
+        playParisFlightCutscene(() => {
+          _prevTransParisV12(false);
+          appState.steakOrdered = true; appState.steakLeft = 6;
+          appState.eclairOrdered = true; appState.eclairLeft = 6;
+          appState.montblancOrdered = true; appState.montblancLeft = 6;
+          appState.billQty.steak = 1;
+          appState.billQty.eclair = 1;
+          appState.billQty.montblanc = 1;
+
+          syncParisAndPochaLayers();
+          renderAllVisuals();
+
+          setTimeout(() => {
+            syncWaiterAppearance();
+            triggerChefWalkIn(
+              '🧑‍🍳 흑인 소믈리에 웨이터: "Bienvenue à Paris! 스테이크, 에끌레어, 몽블랑, 그랑크뤼 와인 모두 세팅했습니다!"',
+              () => showToastMsg('🗼🍷 파리 와인바 도착! 스테이크·에끌레어·몽블랑·와인이 준비되었습니다!')
+            );
+          }, 300);
+        });
+      };
+
+      const _prevReturnGwangalliV12 = window.returnToGwangalliFirstRound;
+      window.returnToGwangalliFirstRound = function () {
+        appState.steakOrdered = false; appState.eclairOrdered = false; appState.montblancOrdered = false;
+        _prevReturnGwangalliV12();
+        syncParisAndPochaLayers();
+        renderAllVisuals();
+      };
+
+      const _prevSummonChefV12 = window.summonChefService;
+      window.summonChefService = function (fromRemote = false) {
+        syncWaiterAppearance();
+        if (appState.isParisMode) {
+          triggerChefWalkIn(
+            '🧑‍🍳 흑인 소믈리에 웨이터: "파리 VIP 서비스로 스테이크와 몽블랑·에끌레어를 새로 가득 채워 드렸습니다!"',
+            () => {
+              appState.steakOrdered = true; appState.steakLeft = 6;
+              appState.eclairOrdered = true; appState.eclairLeft = 6;
+              appState.montblancOrdered = true; appState.montblancLeft = 6;
+              renderAllVisuals();
+            }
+          );
+          return;
+        }
+        _prevSummonChefV12(fromRemote);
+      };
+
+      const _prevRenderAllV12 = renderAllVisuals;
+      renderAllVisuals = function () {
+        _prevRenderAllV12();
+        syncParisAndPochaLayers();
+        lastParisRoomKey = '';
+      };
+
+      // 멀티플레이 수신 확장 (와인/샴페인 짠 동기화 + 신규 음식 동기화)
+      const _prevHandleIncomingV12 = handleIncomingRoomMessage;
+      handleIncomingRoomMessage = function (msg) {
+        if (!msg || !msg.type) return;
+        if (msg.type === 'WINE_CLINK') {
+          applySyncPayload(msg.state);
+          animateParisGlassClinkAndDrink(msg.kind || 'wine');
+          appendLocalChat(msg.actor, msg.kind === 'champagne' ? '🥂 샴페인 축배 짠!' : '🍷 와인 짠! Santé!', 'action');
+          return;
+        }
+        _prevHandleIncomingV12(msg);
+      };
+
+      const _prevExportV12 = exportSyncPayload;
+      exportSyncPayload = function () {
+        const b = _prevExportV12();
+        b.steakOrdered = appState.steakOrdered; b.steakLeft = appState.steakLeft;
+        b.eclairOrdered = appState.eclairOrdered; b.eclairLeft = appState.eclairLeft;
+        b.montblancOrdered = appState.montblancOrdered; b.montblancLeft = appState.montblancLeft;
+        return b;
+      };
+
+      syncParisAndPochaLayers();
+      renderAllVisuals();
+    })();
+  </script>
 <!-- 카카오페이 후원 버튼 (심플 버전) -->
 <div class="donate-wrapper">
   <a 
