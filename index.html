@@ -7680,6 +7680,453 @@ document.addEventListener('pointerdown', () => {
       };
     })();
   </script>
+  <!-- ==================== 25. HIGH-DEFINITION WEBTOON CHARACTER UPGRADE PACK V8.0 ==================== -->
+  <script>
+    (function installHighQualityPortraitPackV8() {
+      if (window.__POCHA_V8_PORTRAIT__) return;
+      window.__POCHA_V8_PORTRAIT__ = true;
+
+      // 1. SVG 눈 깜빡임 / 입 씹기 중심축 보정 + 화보급 그림자 필터
+      const v8Style = document.createElement('style');
+      v8Style.textContent = `
+        .blink-lid, .mouth-group {
+          transform-box: fill-box !important;
+          transform-origin: center !important;
+        }
+        .portrait-slot svg {
+          overflow: visible;
+        }
+        .char-card-avatar {
+          width: 74px !important;
+          height: 84px !important;
+        }
+      `;
+      document.head.appendChild(v8Style);
+
+      // 2. 캐릭터별 고화질 팔레트 (피부톤, 홍채 그라데이션, 립 투톤, 헤어 3단 그라데이션, 포인트 매력점)
+      const HQ_PALETTES = {
+        jisu: { // 지현: 걸그룹 센터상 (쿨 핑크빛 도자기 피부 + 딥 로즈 립 + 애쉬 다크브라운 S컬)
+          skinTop: '#fff7f5', skinMid: '#fde4dc', skinShadow: '#e9bfb4',
+          eyeshadow: '#f4a9b8',
+          irisOuter: '#1c1117', irisMid: '#52323d', irisGlow: '#a66b7c',
+          lipBase: '#f47296', lipInner: '#d81b5c',
+          hairLight: '#5a434a', hairMid: '#281d22', hairDark: '#120c0f',
+          brow: '#2d2024', mole: [74.2, 58.6], lash: true
+        },
+        seoyeon: { // 소희: 청순 여배우상 (맑은 아이보리 피부 + 코랄 로즈 + 내추럴 초코 허쉬컷)
+          skinTop: '#fff8f3', skinMid: '#fce6da', skinShadow: '#e5bea9',
+          eyeshadow: '#f0b69d',
+          irisOuter: '#1f130d', irisMid: '#633d29', irisGlow: '#b87d56',
+          lipBase: '#fb7185', lipInner: '#e11d48',
+          hairLight: '#785243', hairMid: '#3b251c', hairDark: '#1a0f0b',
+          brow: '#3d271e', mole: [46.2, 57.0], lash: true
+        },
+        hayoon: { // 채원: 과즙미 아이돌상 (피치 웜톤 + 체리 틴트 + 딥 블랙 로우번)
+          skinTop: '#fff5ee', skinMid: '#fbdcc9', skinShadow: '#e3b297',
+          eyeshadow: '#f5a398',
+          irisOuter: '#161114', irisMid: '#463238', irisGlow: '#8c606d',
+          lipBase: '#fb6f92', lipInner: '#e01e5a',
+          hairLight: '#49424d', hairMid: '#1f1b22', hairDark: '#0b090d',
+          brow: '#252029', mole: [72.2, 61.5], lash: true
+        },
+        dohyun: { // 도윤: 냉미남 배우상 (깔끔한 뉴트럴톤 + 자연 톤다운 립 + 차콜 애즈펌)
+          skinTop: '#fff3eb', skinMid: '#f4d3be', skinShadow: '#d4a387',
+          eyeshadow: '#b89486',
+          irisOuter: '#0e1118', irisMid: '#293242', irisGlow: '#5c6e8a',
+          lipBase: '#d88587', lipInner: '#b5565b',
+          hairLight: '#3f4756', hairMid: '#191d24', hairDark: '#090b0f',
+          brow: '#181c24', mole: [44.8, 56.2], lash: false
+        },
+        junwoo: { // 진영: 첫사랑 남주상 (따뜻한 밀크톤 + 헤이즐 눈동자 + 부드러운 모카 브라운 댄디컷)
+          skinTop: '#fff6ee', skinMid: '#f7dac7', skinShadow: '#dbb096',
+          eyeshadow: '#cfa48e',
+          irisOuter: '#1b110c', irisMid: '#543524', irisGlow: '#9c6b49',
+          lipBase: '#df8a8b', lipInner: '#bd5c61',
+          hairLight: '#6b4d3e', hairMid: '#36241b', hairDark: '#170e0a',
+          brow: '#332219', mole: null, lash: false
+        },
+        minjae: { // 시우: 모델 비주얼 (시크한 상아빛 + 스틸 그레이 눈동자 + 블루블랙 장발 리프컷)
+          skinTop: '#fbf2ec', skinMid: '#f0ceba', skinShadow: '#cf9e82',
+          eyeshadow: '#9d8a8e',
+          irisOuter: '#0b101b', irisMid: '#28364f', irisGlow: '#617da6',
+          lipBase: '#cf7b80', lipInner: '#a84e56',
+          hairLight: '#43516b', hairMid: '#141a26', hairDark: '#06080d',
+          brow: '#141a26', mole: [74.4, 55.8], lash: false
+        }
+      };
+
+      let uidCounter = 0;
+
+      // 3. 고퀄리티 웹툰·화보풍 SVG 초상화 렌더러
+      window.renderRealisticPortraitSVG = function (styleId, drunkPct, seatKey, forceSantaHat = false) {
+        const st = CHARACTER_STYLES.find(s => s.id === styleId) || CHARACTER_STYLES[0];
+        const pal = HQ_PALETTES[st.id] || HQ_PALETTES.jisu;
+        const isFemale = st.gender === 'f';
+        const isParis = Boolean(appState.isParisMode);
+        const showSanta = (forceSantaHat || appState.isChristmasMode) && !isParis;
+
+        uidCounter = (uidCounter + 1) % 99999;
+        const uid = `hq_${st.id}_${String(seatKey).replace(/[^a-zA-Z0-9]/g, '')}_${uidCounter}`;
+
+        const blushAlpha = Math.min(0.88, Math.max(0.18, (drunkPct / 100) * 0.88));
+        const noseFlushAlpha = Math.min(0.55, Math.max(0, ((drunkPct - 25) / 75) * 0.55));
+        const sleepy = drunkPct >= 75 ? 1.35 : (drunkPct >= 45 ? 0.65 : 0);
+
+        // --- 얼굴형 (V라인 부드러운 곡선 & 남자 샤프한 턱선) ---
+        const facePath = isFemale
+          ? 'M 38.2,42.5 C 38.0,22.5 48.0,15.5 60,15.5 C 72.0,15.5 82.0,22.5 81.8,42.5 C 81.6,58.5 75.2,70.5 63.8,77.6 C 61.4,79.1 58.6,79.1 56.2,77.6 C 44.8,70.5 38.4,58.5 38.2,42.5 Z'
+          : 'M 37.2,41.5 C 37.0,21.5 47.5,14.8 60,14.8 C 72.5,14.8 83.0,21.5 82.8,41.5 C 82.5,58.0 77.0,70.2 65.2,78.0 C 62.2,80.0 57.8,80.0 54.8,78.0 C 43.0,70.2 37.5,58.0 37.2,41.5 Z';
+
+        // --- 눈 트임 경로 (애니메이션/취기 반응) ---
+        const topLidOffset = sleepy * 1.65;
+        const eyeLPath = `M 43.0,49.8 Q 49.2,${(45.2 + topLidOffset).toFixed(2)} 55.2,49.9 Q 49.2,53.6 43.0,49.8 Z`;
+        const eyeRPath = `M 64.8,49.9 Q 70.8,${(45.2 + topLidOffset).toFixed(2)} 77.0,49.8 Q 70.8,53.6 64.8,49.9 Z`;
+
+        // --- 뒷머리 (풍성한 볼륨 + 입체 명암) ---
+        let backHairSVG = '';
+        if (st.id === 'jisu') {
+          backHairSVG = `
+            <path d="M 27,40 C 14,68 13,106 23,136 L 97,136 C 107,106 106,68 93,40 C 86,16 74,9 60,9 C 46,9 34,16 27,40 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 22,64 Q 31,84 23,108 Q 29,122 26,136" fill="none" stroke="${pal.hairLight}" stroke-width="2.6" opacity="0.55" stroke-linecap="round"/>
+            <path d="M 98,64 Q 89,84 97,108 Q 91,122 94,136" fill="none" stroke="${pal.hairLight}" stroke-width="2.6" opacity="0.55" stroke-linecap="round"/>
+            <path d="M 35,76 C 32,98 35,118 42,135 L 78,135 C 85,118 88,98 85,76 Z" fill="${pal.hairDark}" opacity="0.7"/>
+          `;
+        } else if (st.id === 'seoyeon') {
+          backHairSVG = `
+            <path d="M 29,40 C 20,66 19,102 28,128 C 34,124 38,118 41,110 L 79,110 C 82,118 86,124 92,128 C 101,102 100,66 91,40 C 84,16 73,10 60,10 C 47,10 36,16 29,40 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 24,84 Q 28,104 22,122 M 96,84 Q 92,104 98,122" fill="none" stroke="${pal.hairLight}" stroke-width="2.2" opacity="0.55" stroke-linecap="round"/>
+            <path d="M 38,76 L 36,115 L 84,115 L 82,76 Z" fill="${pal.hairDark}" opacity="0.68"/>
+          `;
+        } else if (st.id === 'hayoon') {
+          backHairSVG = `
+            <circle cx="84.5" cy="65" r="14.5" fill="url(#hairG_${uid})"/>
+            <path d="M 78,56 Q 89,61 84,74 M 83,52 Q 94,58 91,70" fill="none" stroke="${pal.hairLight}" stroke-width="2" opacity="0.6" stroke-linecap="round"/>
+            <path d="M 34,36 C 32,56 36,78 44,86 L 76,86 C 84,78 88,56 86,36 Z" fill="${pal.hairDark}"/>
+          `;
+        } else if (st.id === 'minjae') {
+          backHairSVG = `
+            <path d="M 30,42 C 25,65 24,84 29,96 L 38,91 L 39,98 L 81,98 L 82,91 L 91,96 C 96,84 95,65 90,42 C 84,16 73,9 60,9 C 47,9 36,16 30,42 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 32,74 Q 28,86 30,94 M 88,74 Q 92,86 90,94" fill="none" stroke="${pal.hairLight}" stroke-width="1.8" opacity="0.5" stroke-linecap="round"/>
+          `;
+        } else {
+          backHairSVG = `
+            <path d="M 32,40 C 29,58 32,76 37,85 L 83,85 C 88,76 91,58 88,40 C 83,16 72,9 60,9 C 48,9 37,16 32,40 Z" fill="url(#hairG_${uid})"/>
+          `;
+        }
+
+        // --- 앞머리 & 옆머리 (광택 엔젤링 + 섬세한 잔머리 가닥) ---
+        let frontHairSVG = '';
+        if (st.id === 'jisu') {
+          frontHairSVG = `
+            <!-- 볼륨 크라운 & 여신 6:4 가르마 -->
+            <path d="M 32,47 C 30,19 44,9 60,9 C 76,9 90,19 88,47 C 84,32 76,23 65,21 C 69,31 73,41 80,53 C 83,46 84,38 85,33 C 86,47 84,65 78,79 C 87,67 90,52 88,41 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 32,47 C 30,19 44,9 60,9 C 74,9 84,16 87,32 C 79,22 69,20 63,21 C 53,22 44,30 39,46 C 36,58 37,70 42,80 C 33,69 30,55 32,47 Z" fill="url(#hairG_${uid})"/>
+            <!-- 자연스러운 시스루 애교머리 가닥 -->
+            <path d="M 55,21 Q 50,33 45,42 M 63,21 Q 67,32 71,40" fill="none" stroke="${pal.hairMid}" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M 36,46 Q 32,64 38,83 M 84,46 Q 88,64 82,83" fill="none" stroke="${pal.hairLight}" stroke-width="1.4" opacity="0.65" stroke-linecap="round"/>
+            <!-- 헤어 엔젤링 하이라이트 -->
+            <path d="M 41,20 Q 52,14 60,17 Q 68,14 79,20" fill="none" stroke="#ffffff" stroke-width="2.1" opacity="0.32" stroke-linecap="round"/>
+          `;
+        } else if (st.id === 'seoyeon') {
+          frontHairSVG = `
+            <path d="M 32,48 C 31,20 44,10 60,10 C 76,10 89,20 88,48 C 82,30 73,24 60,24 C 47,24 38,30 32,48 Z" fill="url(#hairG_${uid})"/>
+            <!-- 가벼운 시스루 뱅 & 옆광대 커버 레이어 -->
+            <path d="M 46,23 Q 44,35 43,44 M 53,22 Q 53,34 52,41 M 60,22 Q 60,33 59,40 M 67,22 Q 68,34 69,42 M 74,23 Q 76,35 77,44" fill="none" stroke="${pal.hairMid}" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M 34,38 C 31,56 33,76 41,92 C 37,74 37,56 39,41 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 86,38 C 89,56 87,76 79,92 C 83,74 83,56 81,41 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 43,18 Q 60,13 77,18" fill="none" stroke="#ffffff" stroke-width="1.9" opacity="0.28" stroke-linecap="round"/>
+          `;
+        } else if (st.id === 'hayoon') {
+          frontHairSVG = `
+            <path d="M 33,46 C 32,19 45,10 60,10 C 75,10 88,19 87,46 C 80,29 70,22 60,23 C 50,22 40,29 33,46 Z" fill="url(#hairG_${uid})"/>
+            <!-- 하트 앞머리 & 귀 옆 컬 잔머리 -->
+            <path d="M 59,22 Q 54,32 49,39 M 61,22 Q 66,32 71,39" fill="none" stroke="${pal.hairMid}" stroke-width="1.9" stroke-linecap="round"/>
+            <path d="M 36,41 Q 32,54 37,66 Q 40,70 43,66" fill="none" stroke="${pal.hairMid}" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M 84,41 Q 87,52 83,63" fill="none" stroke="${pal.hairMid}" stroke-width="1.7" stroke-linecap="round"/>
+            <path d="M 44,17 Q 60,13 76,17" fill="none" stroke="#ffffff" stroke-width="1.8" opacity="0.26" stroke-linecap="round"/>
+          `;
+        } else if (st.id === 'dohyun') {
+          frontHairSVG = `
+            <!-- 도윤: 냉미남 5:5~6:4 애즈펌 (눈썹 살짝 위를 감싸는 볼륨 쉼표 컬) -->
+            <path d="M 32,46 C 30,17 44,9 60,9 C 76,9 90,17 88,46 C 84,30 76,22 65,20 C 70,30 69,41 64,46 C 65,35 63,26 58,21 C 51,26 48,36 52,46 C 44,41 42,31 48,22 C 39,24 35,34 32,46 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 59,21 Q 52,32 46,42 M 63,21 Q 71,32 76,43" fill="none" stroke="${pal.hairLight}" stroke-width="1.8" opacity="0.55" stroke-linecap="round"/>
+            <path d="M 35,38 L 36,56 L 39,46 Z M 85,38 L 84,56 L 81,46 Z" fill="${pal.hairDark}"/>
+            <path d="M 43,16 Q 58,11 74,16" fill="none" stroke="#ffffff" stroke-width="1.7" opacity="0.22" stroke-linecap="round"/>
+          `;
+        } else if (st.id === 'junwoo') {
+          frontHairSVG = `
+            <!-- 진영: 부드러운 시스루 댄디컷 -->
+            <path d="M 32,45 C 31,17 45,9 60,9 C 75,9 89,17 88,45 C 83,32 76,28 71,30 L 68,43 L 64,29 L 58,44 L 54,28 L 48,43 L 44,30 C 39,31 35,36 32,45 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 46,23 Q 46,34 48,42 M 57,21 Q 57,34 58,43 M 68,22 Q 68,34 67,42" fill="none" stroke="${pal.hairLight}" stroke-width="1.5" opacity="0.45" stroke-linecap="round"/>
+            <path d="M 45,16 Q 60,12 75,16" fill="none" stroke="#ffffff" stroke-width="1.8" opacity="0.24" stroke-linecap="round"/>
+          `;
+        } else {
+          frontHairSVG = `
+            <!-- 시우: 눈매 위로 흐르는 시크 장발 리프컷 -->
+            <path d="M 31,48 C 29,18 44,9 60,9 C 76,9 91,18 89,48 C 84,30 74,21 62,21 C 69,31 74,42 77,54 C 81,45 83,37 84,33 C 86,49 85,66 80,76 C 88,65 90,51 89,40 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 31,48 C 29,18 44,9 60,9 C 73,9 82,15 86,27 C 77,20 67,19 59,21 C 50,24 43,34 40,51 C 38,61 38,70 40,76 C 32,66 30,55 31,48 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 57,20 Q 47,32 42,48 M 63,20 Q 72,32 76,47" fill="none" stroke="${pal.hairLight}" stroke-width="1.8" opacity="0.52" stroke-linecap="round"/>
+            <path d="M 42,17 Q 60,12 78,17" fill="none" stroke="#ffffff" stroke-width="1.7" opacity="0.24" stroke-linecap="round"/>
+          `;
+        }
+
+        // --- 의상 & 주얼리 (섬세한 라펠·칼라·니트 짜임·주얼리) ---
+        let outfitSVG = '';
+        if (isParis) {
+          outfitSVG = isFemale
+            ? `
+              <path d="M 16,136 C 19,102 36,91 60,91 C 84,91 101,102 104,136 Z" fill="#18181b"/>
+              <path d="M 28,136 C 30,106 42,95 60,95 C 78,95 90,106 92,136 Z" fill="#27272a"/>
+              <path d="M 42,91 L 60,115 L 78,91 Z" fill="url(#skinG_${uid})"/>
+              <path d="M 41,92 Q 60,106 79,92" fill="none" stroke="#fbbf24" stroke-width="1.3" opacity="0.85"/>
+              <path d="M 49,88 Q 60,95 71,88" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-dasharray="1 2.8" stroke-linecap="round"/>
+              <circle cx="60" cy="95" r="2.2" fill="#fef08a"/>
+            `
+            : `
+              <path d="M 12,136 C 15,96 34,87 60,87 C 86,87 105,96 108,136 Z" fill="#0f172a"/>
+              <polygon points="46,87 60,125 74,87" fill="#ffffff"/>
+              <path d="M 38,88 L 52,126 M 82,88 L 68,126" stroke="#334155" stroke-width="2.2"/>
+              <polygon points="53,91 60,94 67,91 67,97 60,94 53,97" fill="#9f1239"/>
+              <circle cx="60" cy="94" r="1.7" fill="#be123c"/>
+            `;
+        } else if (st.id === 'jisu') {
+          outfitSVG = `
+            <path d="M 15,136 C 18,100 35,90 60,90 C 85,90 102,100 105,136 Z" fill="#3b2c2a"/>
+            <path d="M 26,136 C 28,104 40,95 60,95 C 80,95 92,104 94,136 Z" fill="#fffaf4" stroke="#ead8c7" stroke-width="0.9"/>
+            <path d="M 40,91 Q 60,103 80,91 L 60,108 Z" fill="url(#skinG_${uid})"/>
+            <path d="M 36,94 Q 60,106 84,94" fill="none" stroke="#f3e5d8" stroke-width="4.2" stroke-linecap="round"/>
+            <path d="M 50,91 Q 60,99 70,91" fill="none" stroke="#f59e0b" stroke-width="0.9"/>
+            <circle cx="60" cy="98.5" r="1.6" fill="#fef08a" stroke="#d97706" stroke-width="0.5"/>
+          `;
+        } else if (st.id === 'seoyeon') {
+          outfitSVG = `
+            <path d="M 16,136 C 19,99 35,89 60,89 C 85,89 101,99 104,136 Z" fill="#1e293b" stroke="#475569" stroke-width="0.9"/>
+            <path d="M 46,89 L 60,121 L 74,89 Z" fill="#fff1f2"/>
+            <path d="M 43,90 L 57,123 M 77,90 L 63,123" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="1.8 2.2"/>
+            <circle cx="60" cy="126" r="2.2" fill="#fbbf24"/>
+            <path d="M 50,86 Q 60,92 70,86" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-dasharray="1 2.8" stroke-linecap="round"/>
+          `;
+        } else if (st.id === 'hayoon') {
+          outfitSVG = `
+            <path d="M 16,136 C 19,100 35,90 60,90 C 85,90 101,100 104,136 Z" fill="#fda4af"/>
+            <path d="M 45,90 L 60,122 L 75,90 Z" fill="#fff5f7"/>
+            <path d="M 44,90 L 60,123 L 76,90" fill="none" stroke="#fecdd3" stroke-width="3" stroke-linejoin="round"/>
+            <circle cx="60" cy="126" r="2" fill="#ffffff"/>
+          `;
+        } else if (st.id === 'dohyun') {
+          outfitSVG = `
+            <path d="M 11,136 C 14,96 34,87 60,87 C 86,87 106,96 109,136 Z" fill="#27272a"/>
+            <path d="M 43,87 L 60,136 L 77,87 Z" fill="#0f172a"/>
+            <rect x="49" y="82" width="22" height="11" rx="3.5" fill="#18181b"/>
+            <path d="M 35,88 L 49,130 L 42,130 Z M 85,88 L 71,130 L 78,130 Z" fill="#3f3f46"/>
+          `;
+        } else if (st.id === 'junwoo') {
+          outfitSVG = `
+            <path d="M 13,136 C 16,97 35,88 60,88 C 85,88 104,97 107,136 Z" fill="#1e3a8a"/>
+            <polygon points="47,88 60,108 73,88" fill="#f8fafc"/>
+            <path d="M 48,87 L 57,100 L 60,95 L 63,100 L 72,87" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.9"/>
+            <path d="M 43,92 L 43,134 M 77,92 L 77,134" stroke="#172554" stroke-width="1.8" opacity="0.6"/>
+          `;
+        } else {
+          outfitSVG = `
+            <path d="M 11,136 C 14,96 34,87 60,87 C 86,87 106,96 109,136 Z" fill="#141417"/>
+            <polygon points="34,87 51,115 41,123 24,96" fill="#27272a" stroke="#52525b" stroke-width="0.9"/>
+            <polygon points="86,87 69,115 79,123 96,96" fill="#27272a" stroke="#52525b" stroke-width="0.9"/>
+            <polygon points="49,88 60,122 71,88" fill="#1f1f23"/>
+            <path d="M 49,91 Q 60,105 71,91" fill="none" stroke="#e2e8f0" stroke-width="1.3" stroke-dasharray="2 1.8"/>
+          `;
+        }
+
+        // --- 귀걸이 / 피어싱 ---
+        let accSVG = '';
+        if (st.id === 'jisu') {
+          accSVG = `
+            <circle cx="36.2" cy="59" r="1.4" fill="#fde68a"/><line x1="36.2" y1="60.4" x2="36.2" y2="69" stroke="#fde68a" stroke-width="1"/><circle cx="36.2" cy="70.5" r="2.1" fill="#fffbeb"/>
+            <circle cx="83.8" cy="59" r="1.4" fill="#fde68a"/><line x1="83.8" y1="60.4" x2="83.8" y2="69" stroke="#fde68a" stroke-width="1"/><circle cx="83.8" cy="70.5" r="2.1" fill="#fffbeb"/>
+          `;
+        } else if (st.id === 'hayoon') {
+          accSVG = `<circle cx="36.0" cy="60.5" r="3.4" fill="none" stroke="#fbbf24" stroke-width="1.4"/><circle cx="84.0" cy="60.5" r="3.4" fill="none" stroke="#fbbf24" stroke-width="1.4"/>`;
+        } else if (st.id === 'seoyeon') {
+          accSVG = `<circle cx="36.2" cy="59.5" r="1.9" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.5"/><circle cx="83.8" cy="59.5" r="1.9" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.5"/>`;
+        } else if (st.id === 'minjae' || st.id === 'dohyun') {
+          accSVG = `<circle cx="35.6" cy="59.0" r="2.3" fill="none" stroke="#e2e8f0" stroke-width="1.4"/>`;
+        }
+
+        const santaHatSVG = showSanta ? `
+          <path d="M 33,26 C 35,10 56,3 76,12 C 84,16 90,22 93,27 L 33,26 Z" fill="#dc2626" stroke="#991b1b" stroke-width="0.8"/>
+          <rect x="31" y="23" width="56" height="7" rx="3.5" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.6"/>
+          <circle cx="94" cy="26" r="4.8" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.6"/>
+        ` : '';
+
+        // --- 최종 SVG 조립 ---
+        let svgStr = `
+          <svg id="portraitSvg-${seatKey}" viewBox="0 0 120 136" class="portrait-breathe" style="filter:drop-shadow(0 8px 16px rgba(0,0,0,0.62));">
+            <defs>
+              <linearGradient id="skinG_${uid}" x1="25%" y1="0%" x2="75%" y2="100%">
+                <stop offset="0%" stop-color="${pal.skinTop}"/>
+                <stop offset="56%" stop-color="${pal.skinMid}"/>
+                <stop offset="100%" stop-color="${pal.skinShadow}"/>
+              </linearGradient>
+              <linearGradient id="hairG_${uid}" x1="20%" y1="0%" x2="80%" y2="100%">
+                <stop offset="0%" stop-color="${pal.hairLight}"/>
+                <stop offset="42%" stop-color="${pal.hairMid}"/>
+                <stop offset="100%" stop-color="${pal.hairDark}"/>
+              </linearGradient>
+              <radialGradient id="irisL_${uid}" cx="50%" cy="42%" r="55%">
+                <stop offset="0%" stop-color="${pal.irisGlow}"/>
+                <stop offset="52%" stop-color="${pal.irisMid}"/>
+                <stop offset="100%" stop-color="${pal.irisOuter}"/>
+              </radialGradient>
+              <linearGradient id="lipG_${uid}" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="${pal.lipBase}"/>
+                <stop offset="100%" stop-color="${pal.lipInner}"/>
+              </linearGradient>
+              <radialGradient id="blushG_${uid}" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#fb7185" stop-opacity="0.82"/>
+                <stop offset="60%" stop-color="#fda4af" stop-opacity="0.35"/>
+                <stop offset="100%" stop-color="#fda4af" stop-opacity="0"/>
+              </radialGradient>
+              <clipPath id="faceClip_${uid}"><path d="${facePath}"/></clipPath>
+              <clipPath id="eyeLClip_${uid}"><path d="${eyeLPath}"/></clipPath>
+              <clipPath id="eyeRClip_${uid}"><path d="${eyeRPath}"/></clipPath>
+            </defs>
+
+            <!-- 1. 뒷머리 -->
+            ${backHairSVG}
+
+            <!-- 2. 목 & 턱 밑 그림자 & 쇄골 음영 -->
+            <rect x="52" y="72" width="16" height="24" rx="5.5" fill="url(#skinG_${uid})"/>
+            <path d="M 52,73 Q 60,82 68,73 L 68,81 Q 60,86 52,81 Z" fill="${pal.skinShadow}" opacity="0.72"/>
+            <path d="M 54.5,82 L 53.5,91 M 65.5,82 L 66.5,91" stroke="${pal.skinShadow}" stroke-width="0.9" opacity="0.55" stroke-linecap="round"/>
+
+            <!-- 3. 의상 -->
+            ${outfitSVG}
+            ${isFemale ? `<path d="M 46,94 Q 54,97 58,95.5 M 74,94 Q 66,97 62,95.5" fill="none" stroke="${pal.skinShadow}" stroke-width="1.1" opacity="0.65" stroke-linecap="round"/>` : ''}
+
+            <!-- 4. 귀 (내부 음영 + 취기 홍조) -->
+            <ellipse cx="36.8" cy="53.5" rx="3.4" ry="6.1" fill="url(#skinG_${uid})"/>
+            <ellipse cx="83.2" cy="53.5" rx="3.4" ry="6.1" fill="url(#skinG_${uid})"/>
+            <path d="M 36.2,51 Q 35.5,53.5 36.8,56.5 M 83.8,51 Q 84.5,53.5 83.2,56.5" fill="none" stroke="${pal.skinShadow}" stroke-width="0.9"/>
+            <ellipse cx="36.8" cy="53.5" rx="2.9" ry="5.2" fill="#f43f5e" opacity="${(blushAlpha * 0.45).toFixed(2)}"/>
+            <ellipse cx="83.2" cy="53.5" rx="2.9" ry="5.2" fill="#f43f5e" opacity="${(blushAlpha * 0.45).toFixed(2)}"/>
+
+            <!-- 5. 얼굴 베이스 + 얼굴 안쪽 입체 음영(클리핑) -->
+            <path d="${facePath}" fill="url(#skinG_${uid})"/>
+            <g clip-path="url(#faceClip_${uid})">
+              <!-- 이마 앞머리 그림자 -->
+              <ellipse cx="60" cy="24" rx="26" ry="11" fill="${pal.skinShadow}" opacity="0.34"/>
+              <!-- 양옆 광대·턱선 쉐딩 -->
+              <path d="M 36,38 Q 42,58 49,77 L 36,78 Z" fill="${pal.skinShadow}" opacity="0.32"/>
+              <path d="M 84,38 Q 78,58 71,77 L 84,78 Z" fill="${pal.skinShadow}" opacity="0.32"/>
+              <!-- 볼 홍조 & 취기 코끝 홍조 -->
+              <ellipse cx="45.5" cy="57.8" rx="9.2" ry="5.2" fill="url(#blushG_${uid})" opacity="${blushAlpha.toFixed(2)}"/>
+              <ellipse cx="74.5" cy="57.8" rx="9.2" ry="5.2" fill="url(#blushG_${uid})" opacity="${blushAlpha.toFixed(2)}"/>
+              <ellipse cx="60" cy="57.5" rx="5.0" ry="2.5" fill="url(#blushG_${uid})" opacity="${noseFlushAlpha.toFixed(2)}"/>
+            </g>
+            <path d="${facePath}" fill="none" stroke="rgba(165,105,85,0.22)" stroke-width="0.8"/>
+
+            <!-- 6. 눈썹 (자연스러운 결) -->
+            <path d="M 42.2,${isFemale ? 42.8 : 41.8} Q 49.0,${isFemale ? 40.3 : 39.8} 55.4,${isFemale ? 42.3 : 41.7}" fill="none" stroke="${pal.brow}" stroke-width="${isFemale ? 1.55 : 2.25}" stroke-linecap="round" opacity="0.9"/>
+            <path d="M 64.6,${isFemale ? 42.3 : 41.7} Q 71.0,${isFemale ? 40.3 : 39.8} 77.8,${isFemale ? 42.8 : 41.8}" fill="none" stroke="${pal.brow}" stroke-width="${isFemale ? 1.55 : 2.25}" stroke-linecap="round" opacity="0.9"/>
+
+            <!-- 7. 보석 같은 디테일 눈 (쌍꺼풀 + 아이섀도우 + 클리핑 홍채 + 하단 반사광 + 애교살) -->
+            <g class="blink-lid">
+              <!-- 은은한 아이섀도우 & 쌍꺼풀 라인 -->
+              <ellipse cx="49.2" cy="48.5" rx="6.4" ry="2.8" fill="${pal.eyeshadow}" opacity="${isFemale ? 0.34 : 0.16}"/>
+              <ellipse cx="70.8" cy="48.5" rx="6.4" ry="2.8" fill="${pal.eyeshadow}" opacity="${isFemale ? 0.34 : 0.16}"/>
+              <path d="M 43.4,46.6 Q 49.2,43.8 55.0,46.7" fill="none" stroke="rgba(145,88,68,0.62)" stroke-width="0.85" stroke-linecap="round"/>
+              <path d="M 65.0,46.7 Q 70.8,43.8 76.6,46.6" fill="none" stroke="rgba(145,88,68,0.62)" stroke-width="0.85" stroke-linecap="round"/>
+
+              <!-- 왼쪽 눈 (흰자 + 윗눈꺼풀 그림자 + 클리핑된 홍채) -->
+              <path d="${eyeLPath}" fill="#ffffff"/>
+              <g clip-path="url(#eyeLClip_${uid})">
+                <rect x="42" y="44" width="15" height="3.8" fill="#cbd5e1" opacity="0.55"/>
+                <circle cx="49.5" cy="49.9" r="3.95" fill="url(#irisL_${uid})"/>
+                <circle cx="49.5" cy="49.8" r="1.85" fill="#09090b"/>
+                <path d="M 46.7,51.6 Q 49.5,53.6 52.3,51.6" fill="none" stroke="${pal.irisGlow}" stroke-width="1.15" opacity="0.95" stroke-linecap="round"/>
+                <rect x="44" y="44.5" width="11" height="3.2" fill="#09090b" opacity="0.25"/>
+                <circle cx="47.8" cy="48.5" r="1.25" fill="#ffffff"/>
+                <circle cx="51.2" cy="51.2" r="0.62" fill="#ffffff" opacity="0.92"/>
+              </g>
+
+              <!-- 오른쪽 눈 (흰자 + 윗눈꺼풀 그림자 + 클리핑된 홍채) -->
+              <path d="${eyeRPath}" fill="#ffffff"/>
+              <g clip-path="url(#eyeRClip_${uid})">
+                <rect x="63" y="44" width="15" height="3.8" fill="#cbd5e1" opacity="0.55"/>
+                <circle cx="70.5" cy="49.9" r="3.95" fill="url(#irisL_${uid})"/>
+                <circle cx="70.5" cy="49.8" r="1.85" fill="#09090b"/>
+                <path d="M 67.7,51.6 Q 70.5,53.6 73.3,51.6" fill="none" stroke="${pal.irisGlow}" stroke-width="1.15" opacity="0.95" stroke-linecap="round"/>
+                <rect x="65" y="44.5" width="11" height="3.2" fill="#09090b" opacity="0.25"/>
+                <circle cx="68.8" cy="48.5" r="1.25" fill="#ffffff"/>
+                <circle cx="72.2" cy="51.2" r="0.62" fill="#ffffff" opacity="0.92"/>
+              </g>
+
+              <!-- 아이라인 + 속눈썹 + 눈매 앞트임 -->
+              <path d="M 42.4,${(49.7 + topLidOffset * 0.6).toFixed(2)} Q 49.2,${(44.8 + topLidOffset).toFixed(2)} 55.6,49.8" fill="none" stroke="#120f12" stroke-width="${isFemale ? 2.1 : 1.85}" stroke-linecap="round"/>
+              <path d="M 64.4,49.8 Q 70.8,${(44.8 + topLidOffset).toFixed(2)} 77.6,${(49.7 + topLidOffset * 0.6).toFixed(2)}" fill="none" stroke="#120f12" stroke-width="${isFemale ? 2.1 : 1.85}" stroke-linecap="round"/>
+              ${pal.lash ? `
+                <path d="M 42.6,49.2 L 40.5,47.2 M 44.3,47.6 L 42.8,45.8" stroke="#120f12" stroke-width="1.1" stroke-linecap="round"/>
+                <path d="M 77.4,49.2 L 79.5,47.2 M 75.7,47.6 L 77.2,45.8" stroke="#120f12" stroke-width="1.1" stroke-linecap="round"/>
+              ` : ''}
+              <path d="M 45.2,52.6 Q 49.2,53.8 53.6,52.5 M 66.4,52.5 Q 70.8,53.8 74.8,52.6" fill="none" stroke="rgba(130,85,75,0.34)" stroke-width="0.65" stroke-linecap="round"/>
+
+              <!-- 애교살 하이라이트 & 음영 -->
+              <path d="M 45.2,54.1 Q 49.2,55.2 53.2,54.0 M 66.8,54.0 Q 70.8,55.2 74.8,54.1" fill="none" stroke="#ffffff" stroke-width="0.95" opacity="0.65" stroke-linecap="round"/>
+              <path d="M 45.6,55.3 Q 49.2,56.5 52.8,55.2 M 67.2,55.2 Q 70.8,56.5 74.4,55.3" fill="none" stroke="${pal.skinShadow}" stroke-width="0.8" opacity="0.72" stroke-linecap="round"/>
+            </g>
+
+            <!-- 8. 입체 콧대 & 하이라이트 -->
+            <path d="M 58.8,48.8 Q 57.9,55.2 58.3,58.6" fill="none" stroke="${pal.skinShadow}" stroke-width="1.15" opacity="0.65" stroke-linecap="round"/>
+            <path d="M 60.2,49.8 L 60.0,57.4" fill="none" stroke="#ffffff" stroke-width="1.0" opacity="0.78" stroke-linecap="round"/>
+            <path d="M 58.5,58.9 Q 60.0,60.3 61.6,58.9" fill="none" stroke="rgba(165,100,82,0.55)" stroke-width="1.05" stroke-linecap="round"/>
+            <circle cx="60.1" cy="58.2" r="0.9" fill="#ffffff" opacity="0.72"/>
+
+            <!-- 9. 투톤 그라데이션 & 글로시 입술 -->
+            <g class="mouth-group">
+              <path d="M 54.0,66.2 Q 57.2,64.0 60.0,65.1 Q 62.8,64.0 66.0,66.2 Q 63.2,70.5 60.0,70.5 Q 56.8,70.5 54.0,66.2 Z" fill="url(#lipG_${uid})" opacity="0.92"/>
+              <path d="M 54.3,66.4 Q 57.3,67.2 60.0,66.7 Q 62.7,67.2 65.7,66.4" fill="none" stroke="#7f1d1d" stroke-width="0.8" opacity="0.65" stroke-linecap="round"/>
+              <ellipse cx="60.4" cy="68.3" rx="2.4" ry="0.68" fill="#ffffff" opacity="0.62"/>
+              <path d="M 57.6,71.2 Q 60.0,72.1 62.4,71.2" fill="none" stroke="${pal.skinShadow}" stroke-width="0.9" opacity="0.65" stroke-linecap="round"/>
+            </g>
+
+            <!-- 10. 매력점, 귀걸이, 앞머리, 산타모자 -->
+            ${pal.mole ? `<circle cx="${pal.mole[0]}" cy="${pal.mole[1]}" r="0.82" fill="#3b231a" opacity="0.82"/>` : ''}
+            ${accSVG}
+            ${frontHairSVG}
+            ${santaHatSVG}
+          </svg>
+        `;
+
+        // 11. 기존 V7.0 / V7.1 사용자 업로드 얼굴 사진 합성 기능 100% 호환 유지
+        const isMyAvatar = seatKey === 'me' || seatKey === 'wc_mirror' || seatKey === 'walker_go' || seatKey === 'walker_back';
+        let customPhoto = isMyAvatar ? (appState.myFacePhoto || '') : '';
+        if (!isMyAvatar && (seatKey === '1' || seatKey === '2' || seatKey === '3')) {
+          const seatObj = typeof getSeatedCompanions === 'function' ? getSeatedCompanions()[Number(seatKey) - 1] : null;
+          if (seatObj && seatObj.facePhoto) customPhoto = seatObj.facePhoto;
+        }
+
+        if (customPhoto) {
+          const clipId = `v8PhotoClip_${uid}`;
+          const ringColor = isMyAvatar ? '#fbbf24' : '#34d399';
+          const photoOverlay = `
+            <defs>
+              <clipPath id="${clipId}"><circle cx="60" cy="48" r="33" /></clipPath>
+            </defs>
+            <circle cx="60" cy="48" r="34.5" fill="#0f172a" stroke="${ringColor}" stroke-width="2" />
+            <image href="${customPhoto}" x="27" y="15" width="66" height="66" preserveAspectRatio="xMidYMid slice" clip-path="url(#${clipId})" />
+            ${blushAlpha > 0.25 ? `<circle cx="60" cy="48" r="33" fill="#f43f5e" opacity="${(blushAlpha * 0.45).toFixed(2)}" />` : ''}
+          `;
+          svgStr = svgStr.replace('</svg>', `${photoOverlay}</svg>`);
+        }
+
+        return svgStr;
+      };
+
+      // 4. 새로 바뀐 고퀄리티 캐릭터를 화면과 선택창에 즉시 반영
+      if (typeof renderCharacterSelectorGrid === 'function') renderCharacterSelectorGrid();
+      if (typeof renderAllVisuals === 'function') renderAllVisuals();
+    })();
+  </script>
 <!-- 카카오페이 후원 버튼 (심플 버전) -->
 <div class="donate-wrapper">
   <a 
