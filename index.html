@@ -13751,6 +13751,595 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
       renderAllVisuals();
     })();
   </script>
+  <!-- ==================== 34. POCHA GUESTBOOK & LINK VISITOR TRACKER V13.0 ==================== -->
+  <script>
+    (function installGuestbookPackV13() {
+      if (window.__POCHA_V13_GUESTBOOK__) return;
+      window.__POCHA_V13_GUESTBOOK__ = true;
+
+      // 1. 방명록 모달 & 버튼 CSS
+      const gbCss = document.createElement('style');
+      gbCss.textContent = `
+        .top-pill-guestbook {
+          background: linear-gradient(90deg, #f59e0b, #d97706) !important;
+          border-color: #fde68a !important;
+          color: #0f172a !important;
+          font-weight: 900 !important;
+        }
+        .gb-tabs-row {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 8px;
+          margin-bottom: 10px;
+        }
+        .gb-tab-btn {
+          padding: 9px 10px;
+          border-radius: 12px;
+          background: #1e293b;
+          border: 1.5px solid #334155;
+          color: #94a3b8;
+          font-size: 12.5px;
+          font-weight: 800;
+          transition: all 0.15s ease;
+        }
+        .gb-tab-btn.active {
+          background: linear-gradient(90deg, #b45309, #d97706);
+          border-color: #fde047;
+          color: #ffffff;
+        }
+        .gb-summary-strip {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 6px;
+          padding: 8px 12px;
+          border-radius: 12px;
+          background: rgba(15, 23, 42, 0.9);
+          border: 1px solid rgba(251, 191, 36, 0.4);
+          font-size: 11.5px;
+          font-weight: 800;
+          color: #fef3c7;
+          margin-bottom: 10px;
+        }
+        .gb-scroll-list {
+          max-height: 46vh;
+          overflow-y: auto;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          padding-right: 2px;
+        }
+        .gb-visitor-card {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 9px 11px;
+          border-radius: 14px;
+          background: rgba(30, 41, 59, 0.88);
+          border: 1px solid #334155;
+        }
+        .gb-visitor-avatar {
+          width: 44px;
+          height: 50px;
+          flex-shrink: 0;
+        }
+        .gb-badge {
+          display: inline-flex;
+          align-items: center;
+          padding: 1.5px 7px;
+          border-radius: 9999px;
+          font-size: 10px;
+          font-weight: 800;
+        }
+        .gb-note-card {
+          padding: 10px 12px;
+          border-radius: 14px;
+          background: rgba(15, 23, 42, 0.92);
+          border: 1px solid rgba(148, 163, 184, 0.3);
+        }
+      `;
+      document.head.appendChild(gbCss);
+
+      // 2. 로컬스토리지 저장소 & 링크 접속 여부 감지
+      const GB_DB_KEY = 'gwangalli_pocha_guestbook_db_v13';
+      const GB_SELF_KEY = 'gwangalli_pocha_visitor_self_v13';
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const enteredViaLink = urlParams.has('room') || urlParams.has('via');
+
+      function loadSelfData() {
+        try {
+          const raw = localStorage.getItem(GB_SELF_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return {
+          baseId: 'vis_' + Math.random().toString(36).slice(2, 10),
+          profilesByName: {}
+        };
+      }
+      const selfStore = loadSelfData();
+      function saveSelfData() {
+        try { localStorage.setItem(GB_SELF_KEY, JSON.stringify(selfStore)); } catch (e) {}
+      }
+
+      function getMyVisitorKey() {
+        const cleanName = (appState.myName || '게스트').trim();
+        return `${selfStore.baseId}_${cleanName}`;
+      }
+
+      function getMySelfRecord() {
+        const cleanName = (appState.myName || '게스트').trim();
+        if (!selfStore.profilesByName[cleanName]) {
+          selfStore.profilesByName[cleanName] = {
+            visitorKey: getMyVisitorKey(),
+            name: cleanName,
+            visits: 0,
+            drinks: { soju: 0, beer: 0, somaek: 0, wine: 0, champagne: 0, total: 0 },
+            enteredViaLink: enteredViaLink
+          };
+        }
+        if (enteredViaLink) selfStore.profilesByName[cleanName].enteredViaLink = true;
+        return selfStore.profilesByName[cleanName];
+      }
+
+      function loadGuestbookDB() {
+        try {
+          const raw = localStorage.getItem(GB_DB_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return { visitorsByRoom: {}, notesByRoom: {} };
+      }
+      const gbDB = loadGuestbookDB();
+      function saveGuestbookDB() {
+        try { localStorage.setItem(GB_DB_KEY, JSON.stringify(gbDB)); } catch (e) {}
+      }
+
+      function ensureRoomBuckets(roomCode) {
+        const rc = (roomCode || appState.roomCode || 'GWANG-82').toUpperCase();
+        if (!gbDB.visitorsByRoom[rc]) gbDB.visitorsByRoom[rc] = {};
+        if (!gbDB.notesByRoom[rc]) gbDB.notesByRoom[rc] = [];
+        return { rc, visitors: gbDB.visitorsByRoom[rc], notes: gbDB.notesByRoom[rc] };
+      }
+
+      // 3. 상단 바에 [📖 방명록] 버튼 추가
+      const skyBtnGroup = document.querySelector('.sky-btn-group');
+      if (skyBtnGroup && !document.getElementById('topGuestbookBtn')) {
+        const gbBtn = document.createElement('button');
+        gbBtn.id = 'topGuestbookBtn';
+        gbBtn.type = 'button';
+        gbBtn.className = 'top-pill top-pill-guestbook';
+        gbBtn.textContent = '📖 방명록';
+        gbBtn.onclick = () => window.openGuestbookModal();
+        skyBtnGroup.insertBefore(gbBtn, skyBtnGroup.firstChild);
+      }
+
+      // 4. 방명록 모달 DOM 생성
+      if (!document.getElementById('guestbookModal')) {
+        const modalDiv = document.createElement('div');
+        modalDiv.id = 'guestbookModal';
+        modalDiv.className = 'hidden pocha-modal-backdrop';
+        modalDiv.innerHTML = `
+          <div class="pocha-modal-box" style="max-width:520px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:10px;margin-bottom:10px;">
+              <div>
+                <span style="font-size:10px;font-weight:800;color:#fcd34d;">GWANGALLI POCHA GUESTBOOK</span>
+                <h3 style="margin:2px 0 0;font-size:18px;font-weight:900;">📖 포차 방명록 · 방문자 기록</h3>
+              </div>
+              <button type="button" onclick="closeGuestbookModal()" style="padding:6px 12px;border-radius:10px;background:#1e293b;color:#e2e8f0;font-size:12px;font-weight:800;">닫기 ✕</button>
+            </div>
+
+            <div id="gbMySummaryStrip" class="gb-summary-strip"></div>
+
+            <div class="gb-tabs-row">
+              <button id="gbTabBtn-visitors" type="button" onclick="switchGuestbookTab('visitors')" class="gb-tab-btn active">
+                👥 링크 방문자 & 음주량
+              </button>
+              <button id="gbTabBtn-notes" type="button" onclick="switchGuestbookTab('notes')" class="gb-tab-btn">
+                ✍️ 방명록 한마디
+              </button>
+            </div>
+
+            <!-- 탭 1: 방문자 리스트 -->
+            <div id="gbPanel-visitors">
+              <div id="gbVisitorsList" class="gb-scroll-list"></div>
+              <div style="margin-top:8px;font-size:10.5px;color:#94a3b8;line-height:1.45;">
+                💡 내 초대 링크로 들어온 친구들의 방문 횟수와 마신 술이 자동 저장됩니다. (같은 방에 함께 접속 중일 때 실시간 기록)
+              </div>
+            </div>
+
+            <!-- 탭 2: 방명록 글 쓰기 & 목록 -->
+            <div id="gbPanel-notes" class="hidden">
+              <form id="gbNoteForm" onsubmit="submitGuestbookNote(event)" style="display:flex;gap:6px;margin-bottom:10px;">
+                <input id="gbNoteInput" type="text" maxlength="120" placeholder="방명록 한마디 남기기 (예: 오늘 분위기 최고! 또 올게~)" class="pocha-text-input" style="font-size:13px;" />
+                <button type="submit" style="padding:9px 14px;border-radius:12px;background:linear-gradient(90deg,#f59e0b,#ea580c);color:#0f172a;font-weight:900;font-size:12.5px;white-space:nowrap;">남기기</button>
+              </form>
+              <div id="gbNotesList" class="gb-scroll-list"></div>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(modalDiv);
+      }
+
+      let currentGbTab = 'visitors';
+      window.switchGuestbookTab = function (tab) {
+        currentGbTab = tab;
+        document.getElementById('gbTabBtn-visitors').classList.toggle('active', tab === 'visitors');
+        document.getElementById('gbTabBtn-notes').classList.toggle('active', tab === 'notes');
+        document.getElementById('gbPanel-visitors').classList.toggle('hidden', tab !== 'visitors');
+        document.getElementById('gbPanel-notes').classList.toggle('hidden', tab !== 'notes');
+      };
+
+      // 5. 초대 링크에 ?room=...&via=link 자동 포함
+      function getTrackedInviteUrl() {
+        try {
+          const u = new URL(window.location.href);
+          u.searchParams.set('room', appState.roomCode);
+          u.searchParams.set('via', 'link');
+          return u.toString();
+        } catch (e) {
+          return `https://82leesuji82-hue.github.io/pocha/?room=${encodeURIComponent(appState.roomCode)}&via=link`;
+        }
+      }
+
+      window.openInviteModal = function () {
+        const inviteUrl = getTrackedInviteUrl();
+        document.getElementById('inviteModalRoomCode').textContent = appState.roomCode;
+        document.getElementById('inviteCopyCodeSpan').textContent = appState.roomCode;
+        document.getElementById('inviteQrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(inviteUrl)}`;
+        document.getElementById('inviteModal').classList.remove('hidden');
+      };
+      window.copyInviteLink = function () {
+        const inviteUrl = getTrackedInviteUrl();
+        const ta = document.createElement('textarea');
+        ta.value = inviteUrl; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.focus(); ta.select();
+        try { document.execCommand('copy'); showToastMsg('💬 초대 링크 복사 완료! 링크로 들어온 친구가 방명록에 기록됩니다!'); } catch (e) { showToastMsg(inviteUrl); }
+        document.body.removeChild(ta);
+        closeInviteModal();
+      };
+
+      // 6. 내 방문 기록 & 음주량 동기화 로직
+      const sessionCountedRooms = new Set();
+
+      function syncMyRecordToDBAndRoom() {
+        const rec = getMySelfRecord();
+        const { rc, visitors } = ensureRoomBuckets(appState.roomCode);
+        const nowIso = new Date().toISOString();
+
+        visitors[rec.visitorKey] = {
+          visitorKey: rec.visitorKey,
+          clientId: myClientId,
+          name: appState.myName,
+          style: appState.myStyle,
+          facePhoto: appState.myFacePhoto || '',
+          enteredViaLink: Boolean(rec.enteredViaLink),
+          visits: rec.visits || 1,
+          drinks: { ...rec.drinks },
+          lastSeenTs: Date.now(),
+          lastSeenText: new Date().toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+        };
+        saveSelfData();
+        saveGuestbookDB();
+
+        // 같은 방에 있는 친구들에게 내 방명록 기록 전송
+        sendMultiplayerEvent({
+          type: 'GUESTBOOK_SYNC',
+          roomCode: rc,
+          record: visitors[rec.visitorKey]
+        });
+
+        const modal = document.getElementById('guestbookModal');
+        if (modal && !modal.classList.contains('hidden')) {
+          renderGuestbookModal();
+        }
+      }
+
+      function recordMyDrink(drinkType) {
+        const rec = getMySelfRecord();
+        if (!rec.drinks) rec.drinks = { soju: 0, beer: 0, somaek: 0, wine: 0, champagne: 0, total: 0 };
+        if (drinkType && typeof rec.drinks[drinkType] === 'number') {
+          rec.drinks[drinkType] += 1;
+        }
+        rec.drinks.total += 1;
+        syncMyRecordToDBAndRoom();
+      }
+
+      // 입장 시 방문 횟수 +1
+      const _prevEnterPochaV13 = window.enterPocha;
+      window.enterPocha = function (mode) {
+        _prevEnterPochaV13(mode);
+        const rec = getMySelfRecord();
+        const roomKey = `${appState.roomCode}_${rec.name}`;
+        if (!sessionCountedRooms.has(roomKey)) {
+          sessionCountedRooms.add(roomKey);
+          rec.visits = (rec.visits || 0) + 1;
+        }
+        syncMyRecordToDBAndRoom();
+      };
+
+      // 음주 함수들에 내 음주량 카운터 자동 연결
+      const _prevCheersV13 = window.cheersAll;
+      window.cheersAll = function (fromRemote = false, actorName = null) {
+        _prevCheersV13(fromRemote, actorName);
+        if (!fromRemote) recordMyDrink('soju');
+      };
+
+      const _prevBeerV13 = window.drinkBeer;
+      window.drinkBeer = function (fromRemote = false) {
+        _prevBeerV13(fromRemote);
+        if (!fromRemote) recordMyDrink('beer');
+      };
+
+      const _prevSomaekV13 = window.mixAndCheersSomaek;
+      window.mixAndCheersSomaek = function (fromRemote = false, actorName = null) {
+        _prevSomaekV13(fromRemote, actorName);
+        if (!fromRemote) recordMyDrink('somaek');
+      };
+
+      const _prevDiySomaekV13 = window.finishAndSnapSomaek;
+      if (_prevDiySomaekV13) {
+        window.finishAndSnapSomaek = function () {
+          const sH = parseFloat(document.getElementById('diySojuLayer')?.style.height || '0');
+          const bH = parseFloat(document.getElementById('diyBeerLayer')?.style.height || '0');
+          _prevDiySomaekV13();
+          if (sH + bH >= 25) recordMyDrink('somaek');
+        };
+      }
+
+      const _prevWineV13 = window.drinkRedWine;
+      window.drinkRedWine = function (fromRemote = false) {
+        _prevWineV13(fromRemote);
+        if (!fromRemote) recordMyDrink('wine');
+      };
+
+      const _prevChampV13 = window.drinkChampagne;
+      window.drinkChampagne = function (fromRemote = false) {
+        _prevChampV13(fromRemote);
+        if (!fromRemote) recordMyDrink('champagne');
+      };
+
+      const _prevCapV13 = window.strikeBottleCap;
+      if (_prevCapV13) {
+        window.strikeBottleCap = function () {
+          const before = appState.drunkPct;
+          _prevCapV13();
+          if (appState.drunkPct > before) recordMyDrink('soju');
+        };
+      }
+
+      // 7. 방명록 글 작성 및 동기화
+      window.submitGuestbookNote = function (e) {
+        if (e && e.preventDefault) e.preventDefault();
+        const input = document.getElementById('gbNoteInput');
+        if (!input) return;
+        const msg = input.value.trim();
+        if (!msg) return;
+        input.value = '';
+
+        const rec = getMySelfRecord();
+        const { rc, notes } = ensureRoomBuckets(appState.roomCode);
+        const noteObj = {
+          id: 'note_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name: appState.myName,
+          style: appState.myStyle,
+          visits: rec.visits || 1,
+          drinksTotal: rec.drinks ? rec.drinks.total : 0,
+          enteredViaLink: Boolean(rec.enteredViaLink),
+          text: msg,
+          timeText: new Date().toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+        };
+
+        notes.unshift(noteObj);
+        if (notes.length > 80) notes.pop();
+        saveGuestbookDB();
+        renderGuestbookModal();
+
+        sendMultiplayerEvent({ type: 'GUESTBOOK_NOTE', roomCode: rc, note: noteObj });
+        appendLocalChat('시스템', `📖 [${appState.myName}]님이 방명록에 글을 남겼습니다: "${msg}"`, 'system');
+        showToastMsg('📖 방명록에 등록되었습니다!');
+      };
+
+      // 8. 멀티플레이 수신 (친구 방문자 기록 + 방명록 글 수신 & 내 기록 답신)
+      const _prevPublishRawV13 = publishRaw;
+      publishRaw = function (payload) {
+        if (payload && (payload.type === 'HELLO_JOIN' || payload.type === 'WELCOME_SYNC' || payload.type === 'HEARTBEAT')) {
+          const rec = getMySelfRecord();
+          payload = {
+            ...payload,
+            gbRecord: {
+              visitorKey: rec.visitorKey,
+              clientId: myClientId,
+              name: appState.myName,
+              style: appState.myStyle,
+              facePhoto: appState.myFacePhoto || '',
+              enteredViaLink: Boolean(rec.enteredViaLink),
+              visits: rec.visits || 1,
+              drinks: { ...rec.drinks },
+              lastSeenTs: Date.now(),
+              lastSeenText: new Date().toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+            }
+          };
+        }
+        _prevPublishRawV13(payload);
+      };
+
+      function upsertRemoteVisitorRecord(r, senderCid) {
+        if (!r || !r.visitorKey) return;
+        const { visitors } = ensureRoomBuckets(appState.roomCode);
+        const existing = visitors[r.visitorKey] || {};
+        visitors[r.visitorKey] = {
+          ...existing,
+          ...r,
+          clientId: senderCid || r.clientId || existing.clientId,
+          enteredViaLink: Boolean(existing.enteredViaLink || r.enteredViaLink),
+          visits: Math.max(existing.visits || 0, r.visits || 1),
+          drinks: r.drinks || existing.drinks || { soju: 0, beer: 0, somaek: 0, wine: 0, champagne: 0, total: 0 },
+          lastSeenTs: Date.now(),
+          lastSeenText: new Date().toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+        };
+        saveGuestbookDB();
+        const modal = document.getElementById('guestbookModal');
+        if (modal && !modal.classList.contains('hidden')) {
+          renderGuestbookModal();
+        }
+      }
+
+      const _prevHandleMsgV13 = handleIncomingRoomMessage;
+      handleIncomingRoomMessage = function (msg) {
+        if (!msg || !msg.type) return;
+
+        if (msg.gbRecord) {
+          upsertRemoteVisitorRecord(msg.gbRecord, msg.senderCid);
+        }
+
+        if (msg.type === 'GUESTBOOK_SYNC' && msg.record) {
+          upsertRemoteVisitorRecord(msg.record, msg.senderCid);
+          return;
+        }
+
+        if (msg.type === 'GUESTBOOK_NOTE' && msg.note) {
+          const { notes } = ensureRoomBuckets(msg.roomCode || appState.roomCode);
+          if (!notes.some(n => n.id === msg.note.id)) {
+            notes.unshift(msg.note);
+            if (notes.length > 80) notes.pop();
+            saveGuestbookDB();
+            appendLocalChat('시스템', `📖 [${msg.note.name}]님이 방명록에 글을 남겼습니다: "${msg.note.text}"`, 'system');
+            const modal = document.getElementById('guestbookModal');
+            if (modal && !modal.classList.contains('hidden')) renderGuestbookModal();
+          }
+          return;
+        }
+
+        // 친구가 입장했을 때 내가 방명록 글 목록도 같이 공유해줌
+        if (msg.type === 'HELLO_JOIN') {
+          const { rc, notes } = ensureRoomBuckets(appState.roomCode);
+          if (notes.length > 0) {
+            setTimeout(() => {
+              sendMultiplayerEvent({ type: 'GUESTBOOK_NOTES_BATCH', roomCode: rc, notes: notes.slice(0, 25) });
+            }, 400);
+          }
+        }
+
+        if (msg.type === 'GUESTBOOK_NOTES_BATCH' && Array.isArray(msg.notes)) {
+          const { notes } = ensureRoomBuckets(msg.roomCode || appState.roomCode);
+          let changed = false;
+          msg.notes.forEach(n => {
+            if (n && n.id && !notes.some(x => x.id === n.id)) {
+              notes.push(n);
+              changed = true;
+            }
+          });
+          if (changed) {
+            notes.sort((a, b) => (a.id < b.id ? 1 : -1));
+            saveGuestbookDB();
+          }
+          return;
+        }
+
+        _prevHandleMsgV13(msg);
+      };
+
+      // 9. 방명록 모달 렌더링
+      window.openGuestbookModal = function () {
+        syncMyRecordToDBAndRoom();
+        renderGuestbookModal();
+        document.getElementById('guestbookModal').classList.remove('hidden');
+      };
+      window.closeGuestbookModal = function () {
+        document.getElementById('guestbookModal').classList.add('hidden');
+      };
+
+      window.renderGuestbookModal = function () {
+        const { rc, visitors, notes } = ensureRoomBuckets(appState.roomCode);
+        const myRec = getMySelfRecord();
+        const visitorList = Object.values(visitors).sort((a, b) => (b.lastSeenTs || 0) - (a.lastSeenTs || 0));
+
+        // 상단 요약 바
+        const strip = document.getElementById('gbMySummaryStrip');
+        if (strip) {
+          const linkJoinCount = visitorList.filter(v => v.enteredViaLink).length;
+          strip.innerHTML = `
+            <span>📍 방 코드 <strong style="color:#fde047;">${escapeHtml(rc)}</strong> · 누적 방문자 <strong>${visitorList.length}명</strong> (링크입장 ${linkJoinCount}명)</span>
+            <span>내 기록: <strong style="color:#6ee7b7;">${myRec.visits || 1}회 방문 · 총 ${myRec.drinks ? myRec.drinks.total : 0}잔</strong></span>
+          `;
+        }
+
+        document.getElementById('gbTabBtn-visitors').textContent = `👥 방문자 & 음주량 (${visitorList.length})`;
+        document.getElementById('gbTabBtn-notes').textContent = `✍️ 방명록 한마디 (${notes.length})`;
+
+        // 방문자 목록 렌더링
+        const vContainer = document.getElementById('gbVisitorsList');
+        if (vContainer) {
+          if (visitorList.length === 0) {
+            vContainer.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:24px;font-size:12px;">아직 기록된 방문자가 없습니다.</div>`;
+          } else {
+            vContainer.innerHTML = visitorList.map((v, idx) => {
+              const isMe = v.visitorKey === myRec.visitorKey;
+              const isOnline = isMe || (v.clientId && Boolean(appState.remotePlayers[v.clientId])) || (Date.now() - (v.lastSeenTs || 0) < 22000 && appState.mode === 'room' && isMe);
+              const d = v.drinks || { soju: 0, beer: 0, somaek: 0, wine: 0, champagne: 0, total: 0 };
+
+              const drinkParts = [];
+              if (d.soju > 0) drinkParts.push(`소주 ${d.soju}`);
+              if (d.beer > 0) drinkParts.push(`맥주 ${d.beer}`);
+              if (d.somaek > 0) drinkParts.push(`소맥 ${d.somaek}`);
+              if (d.wine > 0) drinkParts.push(`와인 ${d.wine}`);
+              if (d.champagne > 0) drinkParts.push(`샴페인 ${d.champagne}`);
+              const breakdown = drinkParts.length ? drinkParts.join(' · ') : '아직 음주 전';
+
+              const avatarHtml = v.facePhoto
+                ? `<img src="${v.facePhoto}" style="width:42px;height:42px;border-radius:9999px;object-fit:cover;border:2px solid #fbbf24;" alt="" />`
+                : renderRealisticPortraitSVG(v.style || 'jisu', 15, `gbv_${idx}`);
+
+              return `
+                <div class="gb-visitor-card" style="${isMe ? 'border-color:rgba(251,191,36,0.65);' : ''}">
+                  <div class="gb-visitor-avatar">${avatarHtml}</div>
+                  <div style="flex:1;min-width:0;">
+                    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;">
+                      <strong style="font-size:13px;color:#ffffff;">${escapeHtml(v.name)}</strong>
+                      ${isMe ? '<span class="gb-badge" style="background:#f59e0b;color:#0f172a;">나</span>' : ''}
+                      ${v.enteredViaLink ? '<span class="gb-badge" style="background:#0284c7;color:#e0f2fe;">🔗 링크입장</span>' : ''}
+                      <span class="gb-badge" style="background:${isOnline ? 'rgba(6,78,59,0.9)' : '#1e293b'};color:${isOnline ? '#6ee7b7' : '#94a3b8'};">
+                        ${isOnline ? '🟢 접속중' : '⚪ 오프라인'}
+                      </span>
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;font-size:11.5px;">
+                      <span style="color:#fde68a;font-weight:800;">🚪 방문 ${v.visits || 1}회</span>
+                      <span style="color:#6ee7b7;font-weight:800;">🍶 총 ${d.total || 0}잔</span>
+                      <span style="color:#94a3b8;font-size:10.5px;">(${breakdown})</span>
+                    </div>
+                    <div style="font-size:10px;color:#64748b;margin-top:2px;">최근 접속: ${escapeHtml(v.lastSeenText || '-')}</div>
+                  </div>
+                </div>
+              `;
+            }).join('');
+          }
+        }
+
+        // 방명록 글 목록 렌더링
+        const nContainer = document.getElementById('gbNotesList');
+        if (nContainer) {
+          if (notes.length === 0) {
+            nContainer.innerHTML = `<div style="text-align:center;color:#94a3b8;padding:24px;font-size:12px;">아직 작성된 방명록이 없어요! 첫 번째 한마디를 남겨보세요 ✍️</div>`;
+          } else {
+            nContainer.innerHTML = notes.map(n => `
+              <div class="gb-note-card">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
+                  <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                    <strong style="font-size:12.5px;color:#fde68a;">${escapeHtml(n.name)}</strong>
+                    ${n.enteredViaLink ? '<span class="gb-badge" style="background:#0c4a6e;color:#7dd3fc;">🔗 링크입장</span>' : ''}
+                    <span class="gb-badge" style="background:#334155;color:#e2e8f0;">${n.visits || 1}회 방문 · ${n.drinksTotal || 0}잔</span>
+                  </div>
+                  <span style="font-size:10px;color:#64748b;">${escapeHtml(n.timeText || '')}</span>
+                </div>
+                <div style="font-size:12.5px;color:#f1f5f9;line-height:1.45;">${escapeHtml(n.text)}</div>
+              </div>
+            `).join('');
+          }
+        }
+      };
+    })();
+  </script>
 <!-- 카카오페이 후원 버튼 (심플 버전) -->
 <div class="donate-wrapper">
   <a 
