@@ -7680,485 +7680,7 @@ document.addEventListener('pointerdown', () => {
       };
     })();
   </script>
-<!-- ==================== 25. HIGH-DEFINITION WEBTOON CHARACTER UPGRADE PACK V8.1 ==================== -->
-  <script>
-    (function installHighQualityPortraitPackV8_1() {
-      if (window.__POCHA_V81_PORTRAIT__) return;
-      window.__POCHA_V81_PORTRAIT__ = true;
 
-      // 1. SVG 눈 깜빡임 / 입 씹기 중심축 보정
-      const v8Style = document.createElement('style');
-      v8Style.textContent = `
-        .blink-lid, .mouth-group {
-          transform-box: fill-box !important;
-          transform-origin: center !important;
-        }
-        .portrait-slot svg {
-          overflow: visible;
-        }
-        .char-card-avatar {
-          width: 74px !important;
-          height: 84px !important;
-        }
-      `;
-      document.head.appendChild(v8Style);
-
-      // 캐릭터 선택창 설명 문구도 새 스타일에 맞게 업데이트
-      if (Array.isArray(CHARACTER_STYLES)) {
-        CHARACTER_STYLES.forEach(c => {
-          if (c.id === 'jisu') c.tag = '핑크머리 공주삔 · 여신 S컬';
-          if (c.id === 'dohyun') c.tag = '잘생긴 미소년 · 볼륨 베이비펌';
-        });
-      }
-
-      // 2. 캐릭터별 고화질 팔레트
-      const HQ_PALETTES = {
-        jisu: { // 지현: 핑크머리 + 공주삔 + 화사한 센터상
-          skinTop: '#fff8f6', skinMid: '#fde7e0', skinShadow: '#ecc5bb',
-          eyeshadow: '#f9a8d4',
-          irisOuter: '#2d1221', irisMid: '#6e2c4d', irisGlow: '#d977a8',
-          lipBase: '#fb719c', lipInner: '#e11d64',
-          hairLight: '#ffd6e7', hairMid: '#f472b6', hairDark: '#be185d',
-          brow: '#9d4368', mole: [73.8, 58.6], lash: true
-        },
-        seoyeon: { // 소희: 청순 여배우상 + 내추럴 초코 허쉬컷
-          skinTop: '#fff8f4', skinMid: '#fce6da', skinShadow: '#e6c0ac',
-          eyeshadow: '#f2b8a2',
-          irisOuter: '#1f130d', irisMid: '#633d29', irisGlow: '#c0845c',
-          lipBase: '#fb7185', lipInner: '#e11d48',
-          hairLight: '#7a5445', hairMid: '#3b251c', hairDark: '#1a0f0b',
-          brow: '#3d271e', mole: [46.2, 57.0], lash: true
-        },
-        hayoon: { // 채원: 과즙미 아이돌상 + 딥 블랙 로우번
-          skinTop: '#fff6f0', skinMid: '#fbdcc9', skinShadow: '#e3b49a',
-          eyeshadow: '#f5a89d',
-          irisOuter: '#161114', irisMid: '#48333a', irisGlow: '#966675',
-          lipBase: '#fb6f92', lipInner: '#e01e5a',
-          hairLight: '#49424d', hairMid: '#1f1b22', hairDark: '#0b090d',
-          brow: '#252029', mole: [72.2, 61.5], lash: true
-        },
-        dohyun: { // 도윤: 잘생긴 미소년 · 남성적 윤곽 + 볼륨 베이비펌
-          skinTop: '#fff4ec', skinMid: '#f3d1bc', skinShadow: '#cfa084',
-          eyeshadow: '#b89486',
-          irisOuter: '#0d1321', irisMid: '#24344d', irisGlow: '#6182b0',
-          lipBase: '#d48686', lipInner: '#b55d60',
-          hairLight: '#525866', hairMid: '#222630', hairDark: '#0d0f14',
-          brow: '#181c24', mole: [44.8, 56.8], lash: false
-        },
-        junwoo: { // 진영: 첫사랑 남주상 + 모카 브라운 댄디컷
-          skinTop: '#fff6ee', skinMid: '#f7dac7', skinShadow: '#dbb096',
-          eyeshadow: '#cfa48e',
-          irisOuter: '#1b110c', irisMid: '#543524', irisGlow: '#9c6b49',
-          lipBase: '#dc8a8b', lipInner: '#bc5e62',
-          hairLight: '#6b4d3e', hairMid: '#36241b', hairDark: '#170e0a',
-          brow: '#332219', mole: null, lash: false
-        },
-        minjae: { // 시우: 모델 비주얼 + 블루블랙 장발 리프컷
-          skinTop: '#fbf2ec', skinMid: '#f0ceba', skinShadow: '#cf9e82',
-          eyeshadow: '#9d8a8e',
-          irisOuter: '#0b101b', irisMid: '#28364f', irisGlow: '#6482b0',
-          lipBase: '#cc7a7f', lipInner: '#a84e56',
-          hairLight: '#43516b', hairMid: '#141a26', hairDark: '#06080d',
-          brow: '#141a26', mole: [74.4, 55.8], lash: false
-        }
-      };
-
-      let uidCounter = 0;
-
-      // 3. 고퀄리티 웹툰·화보풍 SVG 초상화 렌더러 V8.1
-      window.renderRealisticPortraitSVG = function (styleId, drunkPct, seatKey, forceSantaHat = false) {
-        const st = CHARACTER_STYLES.find(s => s.id === styleId) || CHARACTER_STYLES[0];
-        const pal = HQ_PALETTES[st.id] || HQ_PALETTES.jisu;
-        const isFemale = st.gender === 'f';
-        const isParis = Boolean(appState.isParisMode);
-        const showSanta = (forceSantaHat || appState.isChristmasMode) && !isParis;
-
-        uidCounter = (uidCounter + 1) % 99999;
-        const uid = `hq81_${st.id}_${String(seatKey).replace(/[^a-zA-Z0-9]/g, '')}_${uidCounter}`;
-
-        const blushAlpha = Math.min(0.86, Math.max(0.16, (drunkPct / 100) * 0.86));
-        const noseFlushAlpha = Math.min(0.52, Math.max(0, ((drunkPct - 25) / 75) * 0.52));
-        const sleepy = drunkPct >= 75 ? 1.35 : (drunkPct >= 45 ? 0.65 : 0);
-
-        // --- 얼굴형 (남성은 더 각지고 남성적인 턱선, 여성은 부드러운 V라인) ---
-        const facePath = isFemale
-          ? 'M 38.4,42.5 C 38.2,23.5 48.0,16.5 60,16.5 C 72.0,16.5 81.8,23.5 81.6,42.5 C 81.4,58.5 75.0,70.5 63.8,77.4 C 61.4,78.9 58.6,78.9 56.2,77.4 C 45.0,70.5 38.6,58.5 38.4,42.5 Z'
-          : 'M 36.8,41.5 C 36.6,22.0 47.5,15.5 60,15.5 C 72.5,15.5 83.4,22.0 83.2,41.5 C 83.0,55.5 79.5,67.5 68.2,76.0 C 64.0,79.2 56.0,79.2 51.8,76.0 C 40.5,67.5 37.0,55.5 36.8,41.5 Z';
-
-        // --- 눈 트임 (선명하고 맑은 웹툰 눈매) ---
-        const topLidOffset = sleepy * 1.55;
-        const eyeLPath = isFemale
-          ? `M 42.8,50.2 Q 49.0,${(45.3 + topLidOffset).toFixed(2)} 55.2,50.2 Q 49.0,54.0 42.8,50.2 Z`
-          : `M 42.4,50.2 Q 49.0,${(46.2 + topLidOffset).toFixed(2)} 55.4,50.1 Q 49.0,53.2 42.4,50.2 Z`;
-        const eyeRPath = isFemale
-          ? `M 64.8,50.2 Q 71.0,${(45.3 + topLidOffset).toFixed(2)} 77.2,50.2 Q 71.0,54.0 64.8,50.2 Z`
-          : `M 64.6,50.1 Q 71.0,${(46.2 + topLidOffset).toFixed(2)} 77.6,50.2 Q 71.0,53.2 64.6,50.2 Z`;
-
-        // --- 뒷머리 ---
-        let backHairSVG = '';
-        if (st.id === 'jisu') { // 지현: 풍성한 핑크 S컬 웨이브
-          backHairSVG = `
-            <path d="M 26,38 C 13,66 12,106 22,136 L 98,136 C 108,106 107,66 94,38 C 87,15 74,8 60,8 C 46,8 33,15 26,38 Z" fill="url(#hairG_${uid})"/>
-            <path d="M 21,62 Q 30,83 22,108 Q 28,123 25,136" fill="none" stroke="${pal.hairLight}" stroke-width="2.8" opacity="0.62" stroke-linecap="round"/>
-            <path d="M 99,62 Q 90,83 98,108 Q 92,123 95,136" fill="none" stroke="${pal.hairLight}" stroke-width="2.8" opacity="0.62" stroke-linecap="round"/>
-            <path d="M 35,76 C 32,98 35,118 42,135 L 78,135 C 85,118 88,98 85,76 Z" fill="${pal.hairDark}" opacity="0.58"/>
-          `;
-        } else if (st.id === 'seoyeon') {
-          backHairSVG = `
-            <path d="M 29,40 C 20,66 19,102 28,128 C 34,124 38,118 41,110 L 79,110 C 82,118 86,124 92,128 C 101,102 100,66 91,40 C 84,16 73,10 60,10 C 47,10 36,16 29,40 Z" fill="url(#hairG_${uid})"/>
-            <path d="M 24,84 Q 28,104 22,122 M 96,84 Q 92,104 98,122" fill="none" stroke="${pal.hairLight}" stroke-width="2.2" opacity="0.55" stroke-linecap="round"/>
-            <path d="M 38,76 L 36,115 L 84,115 L 82,76 Z" fill="${pal.hairDark}" opacity="0.65"/>
-          `;
-        } else if (st.id === 'hayoon') {
-          backHairSVG = `
-            <circle cx="84.5" cy="65" r="14.5" fill="url(#hairG_${uid})"/>
-            <path d="M 78,56 Q 89,61 84,74 M 83,52 Q 94,58 91,70" fill="none" stroke="${pal.hairLight}" stroke-width="2" opacity="0.6" stroke-linecap="round"/>
-            <path d="M 34,36 C 32,56 36,78 44,86 L 76,86 C 84,78 88,56 86,36 Z" fill="${pal.hairDark}"/>
-          `;
-        } else if (st.id === 'dohyun') { // 도윤: 베이비펌 뒷볼륨 & 옆볼륨
-          backHairSVG = `
-            <path d="M 29,40 C 26,24 34,11 47,8 C 55,6 65,6 73,8 C 86,11 94,24 91,40 C 93,49 90,62 85,72 L 77,84 L 43,84 L 35,72 C 30,62 27,49 29,40 Z" fill="url(#hairG_${uid})"/>
-            <circle cx="33" cy="36" r="7" fill="url(#hairG_${uid})"/>
-            <circle cx="87" cy="36" r="7" fill="url(#hairG_${uid})"/>
-          `;
-        } else if (st.id === 'minjae') {
-          backHairSVG = `
-            <path d="M 30,42 C 25,65 24,84 29,96 L 38,91 L 39,98 L 81,98 L 82,91 L 91,96 C 96,84 95,65 90,42 C 84,16 73,9 60,9 C 47,9 36,16 30,42 Z" fill="url(#hairG_${uid})"/>
-            <path d="M 32,74 Q 28,86 30,94 M 88,74 Q 92,86 90,94" fill="none" stroke="${pal.hairLight}" stroke-width="1.8" opacity="0.5" stroke-linecap="round"/>
-          `;
-        } else {
-          backHairSVG = `
-            <path d="M 32,40 C 29,58 32,76 37,85 L 83,85 C 88,76 91,58 88,40 C 83,16 72,9 60,9 C 48,9 37,16 32,40 Z" fill="url(#hairG_${uid})"/>
-          `;
-        }
-
-        // --- 앞머리 (모든 캐릭터 정수리 풀커버 베이스 캡 적용 -> 탈모 제로!) ---
-        let frontHairSVG = '';
-        if (st.id === 'jisu') { // 지현: 핑크머리 + 풍성한 여신 S컬 + 공주삔!
-          frontHairSVG = `
-            <!-- 정수리 풀커버 핑크 헤어 베이스 (빈 틈 원천 차단) -->
-            <path d="M 32,46 C 30,17 44,8 60,8 C 76,8 90,17 88,46 C 83,30 74,23 60,23 C 46,23 37,30 32,46 Z" fill="url(#hairG_${uid})"/>
-            <!-- 부드러운 시스루 여신 앞머리 가닥 -->
-            <path d="M 42,24 Q 44,36 41,45 M 50,22 Q 49,33 47,40 M 58,21 Q 59,32 57,39 M 66,22 Q 68,33 70,40 M 75,24 Q 77,35 79,45" fill="none" stroke="${pal.hairMid}" stroke-width="2.1" stroke-linecap="round"/>
-            <!-- 얼굴 라인을 감싸는 우아한 S컬 사이드 락 -->
-            <path d="M 33,38 C 29,54 31,73 39,90 C 37,72 37,55 39,40 Z" fill="url(#hairG_${uid})"/>
-            <path d="M 87,38 C 91,54 89,73 81,90 C 83,72 83,55 81,40 Z" fill="url(#hairG_${uid})"/>
-            <!-- 엔젤링 핑크 광택 -->
-            <path d="M 41,17 Q 60,11 79,17" fill="none" stroke="#ffffff" stroke-width="2.3" opacity="0.45" stroke-linecap="round"/>
-
-            <!-- ✨ 반짝이는 공주삔 (티아라 진주핀) -->
-            <g transform="translate(74, 29) rotate(18)">
-              <!-- 핀 바디 -->
-              <rect x="-8" y="-1.8" width="16" height="3.6" rx="1.8" fill="#fbbf24" stroke="#ffffff" stroke-width="0.7"/>
-              <!-- 공주 왕관(티아라) 실루엣 -->
-              <polygon points="-5.5,-1.5 -6.5,-7.5 -2.5,-4.2 0,-9.2 2.5,-4.2 6.5,-7.5 5.5,-1.5" fill="#fde047" stroke="#f59e0b" stroke-width="0.7" stroke-linejoin="round"/>
-              <!-- 중앙 루비/핑크 보석 & 진주 장식 -->
-              <circle cx="0" cy="-3.5" r="1.7" fill="#f43f5e" stroke="#ffffff" stroke-width="0.5"/>
-              <circle cx="-5.5" cy="-7.6" r="1.0" fill="#ffffff"/>
-              <circle cx="0" cy="-9.4" r="1.2" fill="#ffffff"/>
-              <circle cx="5.5" cy="-7.6" r="1.0" fill="#ffffff"/>
-              <!-- 반짝임 별빛 -->
-              <path d="M 7,-9 L 7,-5 M 5,-7 L 9,-7" stroke="#ffffff" stroke-width="0.9" stroke-linecap="round"/>
-            </g>
-          `;
-        } else if (st.id === 'seoyeon') {
-          frontHairSVG = `
-            <path d="M 32,47 C 31,19 44,9 60,9 C 76,9 89,19 88,47 C 82,29 73,23 60,23 C 47,23 38,29 32,47 Z" fill="url(#hairG_${uid})"/>
-            <path d="M 46,22 Q 44,34 43,43 M 53,21 Q 53,33 52,40 M 60,21 Q 60,32 59,39 M 67,21 Q 68,33 69,41 M 74,22 Q 76,34 77,43" fill="none" stroke="${pal.hairMid}" stroke-width="1.8" stroke-linecap="round"/>
-            <path d="M 34,37 C 31,56 33,76 41,92 C 37,74 37,56 39,40 Z" fill="url(#hairG_${uid})"/>
-            <path d="M 86,37 C 89,56 87,76 79,92 C 83,74 83,56 81,40 Z" fill="url(#hairG_${uid})"/>
-            <path d="M 43,17 Q 60,12 77,17" fill="none" stroke="#ffffff" stroke-width="1.9" opacity="0.28" stroke-linecap="round"/>
-          `;
-        } else if (st.id === 'hayoon') {
-          frontHairSVG = `
-            <path d="M 33,45 C 32,18 45,9 60,9 C 75,9 88,18 87,45 C 80,28 70,22 60,23 C 50,22 40,28 33,45 Z" fill="url(#hairG_${uid})"/>
-            <path d="M 59,22 Q 54,32 49,39 M 61,22 Q 66,32 71,39" fill="none" stroke="${pal.hairMid}" stroke-width="1.9" stroke-linecap="round"/>
-            <path d="M 36,41 Q 32,54 37,66 Q 40,70 43,66" fill="none" stroke="${pal.hairMid}" stroke-width="1.8" stroke-linecap="round"/>
-            <path d="M 84,41 Q 87,52 83,63" fill="none" stroke="${pal.hairMid}" stroke-width="1.7" stroke-linecap="round"/>
-            <path d="M 44,17 Q 60,12 76,17" fill="none" stroke="#ffffff" stroke-width="1.8" opacity="0.26" stroke-linecap="round"/>
-          `;
-        } else if (st.id === 'dohyun') { // 도윤: 몽글몽글 볼륨감 있는 베이비펌 미소년 헤어
-          frontHairSVG = `
-            <!-- 풍성한 베이비펌 정수리 볼륨 구름 실루엣 -->
-            <path d="M 30,44 C 28,28 33,15 44,11 C 49,7 56,7 61,9 C 67,7 75,8 80,12 C 89,17 92,30 89,44 C 86,33 78,25 60,25 C 42,25 34,33 30,44 Z" fill="url(#hairG_${uid})"/>
-            <!-- 뽀글뽀글 자연스럽게 떨어지는 베이비펌 앞머리 컬들 (눈썹이 살짝 보이는 미소년 느낌) -->
-            <path d="M 34,30 C 32,37 35,43 38,44 C 38,37 40,32 43,29 Z" fill="url(#hairG_${uid})"/>
-            <path d="M 41,24 C 39,33 43,39 48,39 C 48,34 48,29 51,25 Z" fill="url(#hairG_${uid})"/>
-            <path d="M 49,22 C 49,31 53,38 58,38 C 58,32 58,27 61,23 Z" fill="url(#hairG_${uid})"/>
-            <path d="M 59,22 C 60,31 64,37 69,37 C 68,31 68,26 70,22 Z" fill="url(#hairG_${uid})"/>
-            <path d="M 68,23 C 71,32 76,38 80,38 C 79,32 78,27 79,23 Z" fill="url(#hairG_${uid})"/>
-            <path d="M 78,28 C 82,35 84,41 82,45 C 85,43 88,37 86,30 Z" fill="url(#hairG_${uid})"/>
-            <!-- 구레나룻 컬 & 펌 결 하이라이트 -->
-            <path d="M 34,40 Q 32,48 36,53 M 86,40 Q 88,48 84,53" fill="none" stroke="${pal.hairDark}" stroke-width="2.4" stroke-linecap="round"/>
-            <path d="M 42,17 Q 49,13 56,16 M 62,15 Q 70,12 77,17 M 45,28 Q 50,33 54,31 M 64,27 Q 69,32 73,30" fill="none" stroke="${pal.hairLight}" stroke-width="1.5" opacity="0.65" stroke-linecap="round"/>
-          `;
-        } else if (st.id === 'junwoo') {
-          frontHairSVG = `
-            <path d="M 32,45 C 31,17 45,9 60,9 C 75,9 89,17 88,45 C 83,31 75,24 60,24 C 45,24 37,31 32,45 Z" fill="url(#hairG_${uid})"/>
-            <path d="M 39,28 L 43,43 L 48,29 L 53,43 L 58,27 L 64,43 L 69,28 L 75,43 L 80,29 L 85,43" fill="url(#hairG_${uid})" stroke="url(#hairG_${uid})" stroke-width="2" stroke-linejoin="round"/>
-            <path d="M 45,16 Q 60,12 75,16" fill="none" stroke="#ffffff" stroke-width="1.8" opacity="0.24" stroke-linecap="round"/>
-          `;
-        } else {
-          frontHairSVG = `
-            <!-- 시우: 풀커버 정수리 + 자연스러운 리프컷 가르마 -->
-            <path d="M 31,47 C 29,18 44,9 60,9 C 76,9 91,18 89,47 C 83,29 73,22 60,22 C 47,22 37,29 31,47 Z" fill="url(#hairG_${uid})"/>
-            <path d="M 59,20 C 49,26 42,37 39,55 C 35,44 37,29 47,21 Z" fill="url(#hairG_${uid})"/>
-            <path d="M 61,20 C 71,26 78,37 81,55 C 85,44 83,29 73,21 Z" fill="url(#hairG_${uid})"/>
-            <path d="M 42,17 Q 60,12 78,17" fill="none" stroke="#ffffff" stroke-width="1.7" opacity="0.24" stroke-linecap="round"/>
-          `;
-        }
-
-        // --- 의상 ---
-        let outfitSVG = '';
-        if (isParis) {
-          outfitSVG = isFemale
-            ? `
-              <path d="M 16,136 C 19,102 36,91 60,91 C 84,91 101,102 104,136 Z" fill="#18181b"/>
-              <path d="M 28,136 C 30,106 42,95 60,95 C 78,95 90,106 92,136 Z" fill="#27272a"/>
-              <path d="M 42,91 L 60,115 L 78,91 Z" fill="url(#skinG_${uid})"/>
-              <path d="M 41,92 Q 60,106 79,92" fill="none" stroke="#fbbf24" stroke-width="1.3" opacity="0.85"/>
-              <path d="M 49,88 Q 60,95 71,88" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-dasharray="1 2.8" stroke-linecap="round"/>
-              <circle cx="60" cy="95" r="2.2" fill="#fef08a"/>
-            `
-            : `
-              <path d="M 10,136 C 13,95 33,86 60,86 C 87,86 107,95 110,136 Z" fill="#0f172a"/>
-              <polygon points="46,86 60,125 74,86" fill="#ffffff"/>
-              <path d="M 38,87 L 52,126 M 82,87 L 68,126" stroke="#334155" stroke-width="2.2"/>
-              <polygon points="53,90 60,93 67,90 67,96 60,93 53,96" fill="#9f1239"/>
-              <circle cx="60" cy="93" r="1.7" fill="#be123c"/>
-            `;
-        } else if (st.id === 'jisu') {
-          outfitSVG = `
-            <path d="M 15,136 C 18,100 35,90 60,90 C 85,90 102,100 105,136 Z" fill="#3b2c2a"/>
-            <path d="M 26,136 C 28,104 40,95 60,95 C 80,95 92,104 94,136 Z" fill="#fffaf4" stroke="#ead8c7" stroke-width="0.9"/>
-            <path d="M 40,91 Q 60,103 80,91 L 60,108 Z" fill="url(#skinG_${uid})"/>
-            <path d="M 36,94 Q 60,106 84,94" fill="none" stroke="#f3e5d8" stroke-width="4.2" stroke-linecap="round"/>
-            <path d="M 50,91 Q 60,99 70,91" fill="none" stroke="#f59e0b" stroke-width="0.9"/>
-            <circle cx="60" cy="98.5" r="1.6" fill="#fef08a" stroke="#d97706" stroke-width="0.5"/>
-          `;
-        } else if (st.id === 'seoyeon') {
-          outfitSVG = `
-            <path d="M 16,136 C 19,99 35,89 60,89 C 85,89 101,99 104,136 Z" fill="#1e293b" stroke="#475569" stroke-width="0.9"/>
-            <path d="M 46,89 L 60,121 L 74,89 Z" fill="#fff1f2"/>
-            <path d="M 43,90 L 57,123 M 77,90 L 63,123" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="1.8 2.2"/>
-            <circle cx="60" cy="126" r="2.2" fill="#fbbf24"/>
-            <path d="M 50,86 Q 60,92 70,86" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-dasharray="1 2.8" stroke-linecap="round"/>
-          `;
-        } else if (st.id === 'hayoon') {
-          outfitSVG = `
-            <path d="M 16,136 C 19,100 35,90 60,90 C 85,90 101,100 104,136 Z" fill="#fda4af"/>
-            <path d="M 45,90 L 60,122 L 75,90 Z" fill="#fff5f7"/>
-            <path d="M 44,90 L 60,123 L 76,90" fill="none" stroke="#fecdd3" stroke-width="3" stroke-linejoin="round"/>
-            <circle cx="60" cy="126" r="2" fill="#ffffff"/>
-          `;
-        } else if (st.id === 'dohyun') { // 도윤: 넓은 어깨의 차콜 롱코트 + 깔끔한 브이넥 니트 레이어드
-          outfitSVG = `
-            <path d="M 9,136 C 12,95 33,86 60,86 C 87,86 108,95 111,136 Z" fill="#1e293b"/>
-            <path d="M 43,86 L 60,136 L 77,86 Z" fill="#09090b"/>
-            <path d="M 46,87 L 60,108 L 74,87 Z" fill="#f8fafc" opacity="0.95"/>
-            <path d="M 44,87 L 60,114 L 76,87" fill="none" stroke="#334155" stroke-width="2.6"/>
-            <path d="M 33,87 L 48,132 L 40,132 Z M 87,87 L 72,132 L 80,132 Z" fill="#334155"/>
-          `;
-        } else if (st.id === 'junwoo') {
-          outfitSVG = `
-            <path d="M 11,136 C 14,96 34,87 60,87 C 86,87 106,96 109,136 Z" fill="#1e3a8a"/>
-            <polygon points="47,87 60,108 73,87" fill="#f8fafc"/>
-            <path d="M 48,86 L 57,100 L 60,95 L 63,100 L 72,86" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.9"/>
-            <path d="M 43,92 L 43,134 M 77,92 L 77,134" stroke="#172554" stroke-width="1.8" opacity="0.6"/>
-          `;
-        } else {
-          outfitSVG = `
-            <path d="M 10,136 C 13,95 33,86 60,86 C 87,86 107,95 110,136 Z" fill="#141417"/>
-            <polygon points="34,86 51,115 41,123 24,96" fill="#27272a" stroke="#52525b" stroke-width="0.9"/>
-            <polygon points="86,86 69,115 79,123 96,96" fill="#27272a" stroke="#52525b" stroke-width="0.9"/>
-            <polygon points="49,87 60,122 71,87" fill="#1f1f23"/>
-            <path d="M 49,91 Q 60,105 71,91" fill="none" stroke="#e2e8f0" stroke-width="1.3" stroke-dasharray="2 1.8"/>
-          `;
-        }
-
-        // --- 귀걸이 / 피어싱 ---
-        let accSVG = '';
-        if (st.id === 'jisu') {
-          accSVG = `
-            <circle cx="36.2" cy="59" r="1.4" fill="#fde68a"/><line x1="36.2" y1="60.4" x2="36.2" y2="69" stroke="#fde68a" stroke-width="1"/><circle cx="36.2" cy="70.5" r="2.1" fill="#fffbeb"/>
-            <circle cx="83.8" cy="59" r="1.4" fill="#fde68a"/><line x1="83.8" y1="60.4" x2="83.8" y2="69" stroke="#fde68a" stroke-width="1"/><circle cx="83.8" cy="70.5" r="2.1" fill="#fffbeb"/>
-          `;
-        } else if (st.id === 'hayoon') {
-          accSVG = `<circle cx="36.0" cy="60.5" r="3.4" fill="none" stroke="#fbbf24" stroke-width="1.4"/><circle cx="84.0" cy="60.5" r="3.4" fill="none" stroke="#fbbf24" stroke-width="1.4"/>`;
-        } else if (st.id === 'seoyeon') {
-          accSVG = `<circle cx="36.2" cy="59.5" r="1.9" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.5"/><circle cx="83.8" cy="59.5" r="1.9" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.5"/>`;
-        } else if (st.id === 'minjae' || st.id === 'dohyun') {
-          accSVG = `<circle cx="35.3" cy="59.2" r="2.1" fill="none" stroke="#e2e8f0" stroke-width="1.3"/>`;
-        }
-
-        const santaHatSVG = showSanta ? `
-          <path d="M 33,26 C 35,10 56,3 76,12 C 84,16 90,22 93,27 L 33,26 Z" fill="#dc2626" stroke="#991b1b" stroke-width="0.8"/>
-          <rect x="31" y="23" width="56" height="7" rx="3.5" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.6"/>
-          <circle cx="94" cy="26" r="4.8" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.6"/>
-        ` : '';
-
-        // --- 목 두께 (남성은 더 굵고 듬직하게) ---
-        const neckSVG = isFemale
-          ? `<rect x="52" y="72" width="16" height="24" rx="5.5" fill="url(#skinG_${uid})"/>
-             <path d="M 52,73 Q 60,82 68,73 L 68,81 Q 60,86 52,81 Z" fill="${pal.skinShadow}" opacity="0.68"/>`
-          : `<rect x="50.5" y="71" width="19" height="25" rx="6" fill="url(#skinG_${uid})"/>
-             <path d="M 50.5,72 Q 60,82 69.5,72 L 69.5,81 Q 60,86 50.5,81 Z" fill="${pal.skinShadow}" opacity="0.72"/>
-             <path d="M 53,82 L 52,90 M 67,82 L 68,90" stroke="${pal.skinShadow}" stroke-width="1.0" opacity="0.6" stroke-linecap="round"/>`;
-
-        // --- 눈썹 (남성은 직선적이고 짙은 미남 눈썹) ---
-        const browSVG = isFemale
-          ? `<path d="M 42.4,42.8 Q 49.0,40.4 55.2,42.3" fill="none" stroke="${pal.brow}" stroke-width="1.5" stroke-linecap="round" opacity="0.88"/>
-             <path d="M 64.8,42.3 Q 71.0,40.4 77.6,42.8" fill="none" stroke="${pal.brow}" stroke-width="1.5" stroke-linecap="round" opacity="0.88"/>`
-          : `<path d="M 41.5,42.0 L 49.5,40.3 L 55.6,41.8" fill="none" stroke="${pal.brow}" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.94"/>
-             <path d="M 64.4,41.8 L 70.5,40.3 L 78.5,42.0" fill="none" stroke="${pal.brow}" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" opacity="0.94"/>`;
-
-        let svgStr = `
-          <svg id="portraitSvg-${seatKey}" viewBox="0 0 120 136" class="portrait-breathe" style="filter:drop-shadow(0 8px 16px rgba(0,0,0,0.62));">
-            <defs>
-              <linearGradient id="skinG_${uid}" x1="25%" y1="0%" x2="75%" y2="100%">
-                <stop offset="0%" stop-color="${pal.skinTop}"/>
-                <stop offset="56%" stop-color="${pal.skinMid}"/>
-                <stop offset="100%" stop-color="${pal.skinShadow}"/>
-              </linearGradient>
-              <linearGradient id="hairG_${uid}" x1="20%" y1="0%" x2="80%" y2="100%">
-                <stop offset="0%" stop-color="${pal.hairLight}"/>
-                <stop offset="44%" stop-color="${pal.hairMid}"/>
-                <stop offset="100%" stop-color="${pal.hairDark}"/>
-              </linearGradient>
-              <radialGradient id="irisL_${uid}" cx="50%" cy="42%" r="55%">
-                <stop offset="0%" stop-color="${pal.irisGlow}"/>
-                <stop offset="54%" stop-color="${pal.irisMid}"/>
-                <stop offset="100%" stop-color="${pal.irisOuter}"/>
-              </radialGradient>
-              <linearGradient id="lipG_${uid}" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="${pal.lipBase}"/>
-                <stop offset="100%" stop-color="${pal.lipInner}"/>
-              </linearGradient>
-              <radialGradient id="blushG_${uid}" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="#fb7185" stop-opacity="0.78"/>
-                <stop offset="60%" stop-color="#fda4af" stop-opacity="0.32"/>
-                <stop offset="100%" stop-color="#fda4af" stop-opacity="0"/>
-              </radialGradient>
-              <clipPath id="faceClip_${uid}"><path d="${facePath}"/></clipPath>
-              <clipPath id="eyeLClip_${uid}"><path d="${eyeLPath}"/></clipPath>
-              <clipPath id="eyeRClip_${uid}"><path d="${eyeRPath}"/></clipPath>
-            </defs>
-
-            ${backHairSVG}
-            ${neckSVG}
-            ${outfitSVG}
-            ${isFemale ? `<path d="M 46,94 Q 54,97 58,95.5 M 74,94 Q 66,97 62,95.5" fill="none" stroke="${pal.skinShadow}" stroke-width="1.05" opacity="0.6" stroke-linecap="round"/>` : ''}
-
-            <!-- 귀 -->
-            <ellipse cx="36.6" cy="53.5" rx="3.4" ry="6.1" fill="url(#skinG_${uid})"/>
-            <ellipse cx="83.4" cy="53.5" rx="3.4" ry="6.1" fill="url(#skinG_${uid})"/>
-            <path d="M 36.0,51 Q 35.3,53.5 36.6,56.5 M 84.0,51 Q 84.7,53.5 83.4,56.5" fill="none" stroke="${pal.skinShadow}" stroke-width="0.9"/>
-            <ellipse cx="36.6" cy="53.5" rx="2.9" ry="5.2" fill="#f43f5e" opacity="${(blushAlpha * 0.42).toFixed(2)}"/>
-            <ellipse cx="83.4" cy="53.5" rx="2.9" ry="5.2" fill="#f43f5e" opacity="${(blushAlpha * 0.42).toFixed(2)}"/>
-
-            <!-- 얼굴 베이스 + 부드러운 윤곽 쉐딩 -->
-            <path d="${facePath}" fill="url(#skinG_${uid})"/>
-            <g clip-path="url(#faceClip_${uid})">
-              <ellipse cx="60" cy="24" rx="26" ry="11" fill="${pal.skinShadow}" opacity="0.28"/>
-              <path d="M 35,38 Q 41,58 48,77 L 35,78 Z" fill="${pal.skinShadow}" opacity="0.24"/>
-              <path d="M 85,38 Q 79,58 72,77 L 85,78 Z" fill="${pal.skinShadow}" opacity="0.24"/>
-              <ellipse cx="45.5" cy="57.8" rx="9.0" ry="5.0" fill="url(#blushG_${uid})" opacity="${blushAlpha.toFixed(2)}"/>
-              <ellipse cx="74.5" cy="57.8" rx="9.0" ry="5.0" fill="url(#blushG_${uid})" opacity="${blushAlpha.toFixed(2)}"/>
-              <ellipse cx="60" cy="57.5" rx="4.8" ry="2.4" fill="url(#blushG_${uid})" opacity="${noseFlushAlpha.toFixed(2)}"/>
-            </g>
-            <path d="${facePath}" fill="none" stroke="rgba(165,105,85,0.22)" stroke-width="0.8"/>
-
-            ${browSVG}
-
-            <!-- 깨끗하고 맑은 보석 눈매 (눈 밑 잡선 제거!) -->
-            <g class="blink-lid">
-              <ellipse cx="49.0" cy="48.5" rx="6.0" ry="2.4" fill="${pal.eyeshadow}" opacity="${isFemale ? 0.28 : 0.10}"/>
-              <ellipse cx="71.0" cy="48.5" rx="6.0" ry="2.4" fill="${pal.eyeshadow}" opacity="${isFemale ? 0.28 : 0.10}"/>
-              <path d="M 43.2,46.4 Q 49.0,43.9 54.8,46.5" fill="none" stroke="rgba(145,88,68,0.52)" stroke-width="0.8" stroke-linecap="round"/>
-              <path d="M 65.2,46.5 Q 71.0,43.9 76.8,46.4" fill="none" stroke="rgba(145,88,68,0.52)" stroke-width="0.8" stroke-linecap="round"/>
-
-              <!-- 왼쪽 눈 -->
-              <path d="${eyeLPath}" fill="#ffffff"/>
-              <g clip-path="url(#eyeLClip_${uid})">
-                <circle cx="49.3" cy="50.0" r="3.95" fill="url(#irisL_${uid})"/>
-                <circle cx="49.3" cy="49.9" r="1.8" fill="#09090b"/>
-                <path d="M 46.6,51.7 Q 49.3,53.6 52.0,51.7" fill="none" stroke="${pal.irisGlow}" stroke-width="1.25" opacity="0.95" stroke-linecap="round"/>
-                <rect x="43.5" y="44.2" width="11.5" height="2.8" fill="#09090b" opacity="0.18"/>
-                <circle cx="47.6" cy="48.5" r="1.35" fill="#ffffff"/>
-                <circle cx="51.1" cy="51.3" r="0.65" fill="#ffffff" opacity="0.95"/>
-              </g>
-
-              <!-- 오른쪽 눈 -->
-              <path d="${eyeRPath}" fill="#ffffff"/>
-              <g clip-path="url(#eyeRClip_${uid})">
-                <circle cx="70.7" cy="50.0" r="3.95" fill="url(#irisL_${uid})"/>
-                <circle cx="70.7" cy="49.9" r="1.8" fill="#09090b"/>
-                <path d="M 68.0,51.7 Q 70.7,53.6 73.4,51.7" fill="none" stroke="${pal.irisGlow}" stroke-width="1.25" opacity="0.95" stroke-linecap="round"/>
-                <rect x="65.0" y="44.2" width="11.5" height="2.8" fill="#09090b" opacity="0.18"/>
-                <circle cx="69.0" cy="48.5" r="1.35" fill="#ffffff"/>
-                <circle cx="72.5" cy="51.3" r="0.65" fill="#ffffff" opacity="0.95"/>
-              </g>
-
-              <!-- 아이라인 & 속눈썹 -->
-              <path d="M 42.3,${(50.0 + topLidOffset * 0.55).toFixed(2)} Q 49.0,${(45.0 + topLidOffset).toFixed(2)} 55.6,50.0" fill="none" stroke="#141115" stroke-width="${isFemale ? 2.0 : 1.9}" stroke-linecap="round"/>
-              <path d="M 64.4,50.0 Q 71.0,${(45.0 + topLidOffset).toFixed(2)} 77.7,${(50.0 + topLidOffset * 0.55).toFixed(2)}" fill="none" stroke="#141115" stroke-width="${isFemale ? 2.0 : 1.9}" stroke-linecap="round"/>
-              ${pal.lash ? `
-                <path d="M 42.4,49.5 L 40.4,47.6 M 44.0,47.9 L 42.5,46.2" stroke="#141115" stroke-width="1.05" stroke-linecap="round"/>
-                <path d="M 77.6,49.5 L 79.6,47.6 M 76.0,47.9 L 77.5,46.2" stroke="#141115" stroke-width="1.05" stroke-linecap="round"/>
-              ` : ''}
-            </g>
-
-            <!-- 콧대 음영 & 하이라이트 -->
-            <path d="M 58.8,48.6 Q 58.0,55.2 58.4,58.6" fill="none" stroke="${pal.skinShadow}" stroke-width="${isFemale ? 1.05 : 1.35}" opacity="0.62" stroke-linecap="round"/>
-            <path d="M 60.2,49.8 L 60.0,57.4" fill="none" stroke="#ffffff" stroke-width="1.0" opacity="0.72" stroke-linecap="round"/>
-            <path d="M 58.5,58.9 Q 60.0,60.2 61.6,58.9" fill="none" stroke="rgba(165,100,82,0.52)" stroke-width="1.0" stroke-linecap="round"/>
-
-            <!-- 입술 -->
-            <g class="mouth-group">
-              <path d="M 54.0,66.2 Q 57.2,64.2 60.0,65.2 Q 62.8,64.2 66.0,66.2 Q 63.2,70.2 60.0,70.2 Q 56.8,70.2 54.0,66.2 Z" fill="url(#lipG_${uid})" opacity="${isFemale ? 0.92 : 0.78}"/>
-              <path d="M 54.3,66.4 Q 57.3,67.1 60.0,66.7 Q 62.7,67.1 65.7,66.4" fill="none" stroke="#7f1d1d" stroke-width="0.75" opacity="0.58" stroke-linecap="round"/>
-              ${isFemale ? `<ellipse cx="60.4" cy="68.2" rx="2.3" ry="0.65" fill="#ffffff" opacity="0.6"/>` : ''}
-              <path d="M 57.6,71.1 Q 60.0,72.0 62.4,71.1" fill="none" stroke="${pal.skinShadow}" stroke-width="0.85" opacity="0.55" stroke-linecap="round"/>
-            </g>
-
-            ${pal.mole ? `<circle cx="${pal.mole[0]}" cy="${pal.mole[1]}" r="0.82" fill="#3b231a" opacity="0.82"/>` : ''}
-            ${accSVG}
-            ${frontHairSVG}
-            ${santaHatSVG}
-          </svg>
-        `;
-
-        // 사용자 업로드 얼굴 사진 합성 기능 유지
-        const isMyAvatar = seatKey === 'me' || seatKey === 'wc_mirror' || seatKey === 'walker_go' || seatKey === 'walker_back';
-        let customPhoto = isMyAvatar ? (appState.myFacePhoto || '') : '';
-        if (!isMyAvatar && (seatKey === '1' || seatKey === '2' || seatKey === '3')) {
-          const seatObj = typeof getSeatedCompanions === 'function' ? getSeatedCompanions()[Number(seatKey) - 1] : null;
-          if (seatObj && seatObj.facePhoto) customPhoto = seatObj.facePhoto;
-        }
-
-        if (customPhoto) {
-          const clipId = `v8PhotoClip_${uid}`;
-          const ringColor = isMyAvatar ? '#fbbf24' : '#34d399';
-          const photoOverlay = `
-            <defs>
-              <clipPath id="${clipId}"><circle cx="60" cy="48" r="33" /></clipPath>
-            </defs>
-            <circle cx="60" cy="48" r="34.5" fill="#0f172a" stroke="${ringColor}" stroke-width="2" />
-            <image href="${customPhoto}" x="27" y="15" width="66" height="66" preserveAspectRatio="xMidYMid slice" clip-path="url(#${clipId})" />
-            ${blushAlpha > 0.25 ? `<circle cx="60" cy="48" r="33" fill="#f43f5e" opacity="${(blushAlpha * 0.45).toFixed(2)}" />` : ''}
-          `;
-          svgStr = svgStr.replace('</svg>', `${photoOverlay}</svg>`);
-        }
-
-        return svgStr;
-      };
-
-      // 즉시 반영
-      if (typeof renderCharacterSelectorGrid === 'function') renderCharacterSelectorGrid();
-      if (typeof renderAllVisuals === 'function') renderAllVisuals();
-    })();
-  </script>
-  </script>
 <!-- ==================== 26. REALISTIC CONVENIENCE STORE & COMPANION WALK PACK V8.3 ==================== -->
   <script>
     (function installRealisticStorePackV8_3() {
@@ -9330,6 +8852,996 @@ document.addEventListener('pointerdown', () => {
       renderAllVisuals();
     })();
   </script>
+  </script>
+  <!-- ==================== 27. REALISTIC PORTRAIT & GLOBAL CAST & NATURAL HUMAN CHAT V9.0 ==================== -->
+  <script>
+    (function installMasterUpgradeV9() {
+      if (window.__POCHA_V9_INSTALLED__) return;
+      window.__POCHA_V9_INSTALLED__ = true;
+
+      // 1. 캐릭터 선택창(10명 스크롤) & 상단 멤버교체 버튼 스타일
+      const v9Style = document.createElement('style');
+      v9Style.textContent = `
+        .blink-lid, .mouth-group {
+          transform-box: fill-box !important;
+          transform-origin: center !important;
+        }
+        .portrait-slot svg { overflow: visible; }
+        #characterSelectorGrid {
+          max-height: 270px !important;
+          overflow-y: auto !important;
+          padding-right: 4px !important;
+        }
+        .char-card-avatar {
+          width: 74px !important;
+          height: 84px !important;
+        }
+        .top-pill-swap {
+          background: linear-gradient(90deg, #ec4899, #8b5cf6) !important;
+          border-color: #f9a8d4 !important;
+          color: #ffffff !important;
+        }
+        .swap-seat-row {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          margin-bottom: 12px;
+          padding: 10px;
+          border-radius: 14px;
+          background: rgba(15, 23, 42, 0.85);
+          border: 1px solid #334155;
+        }
+        .swap-mini-grid {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 5px;
+        }
+        .swap-pick-chip {
+          padding: 4px 9px;
+          border-radius: 9999px;
+          font-size: 11px;
+          font-weight: 800;
+          background: #1e293b;
+          border: 1px solid #475569;
+          color: #e2e8f0;
+          transition: all 0.14s ease;
+        }
+        .swap-pick-chip.active {
+          background: #f59e0b;
+          border-color: #fef08a;
+          color: #0f172a;
+        }
+      `;
+      document.head.appendChild(v9Style);
+
+      // 2. 캐릭터 10종 (기존 6명 리뉴얼 + 흑인/프랑스인/호주인/일본인 4명 추가)
+      CHARACTER_STYLES.length = 0;
+      CHARACTER_STYLES.push(
+        { id: 'jisu',    name: '지현', tag: '다크체스트넛 S컬 · 오프숄더 트렌치', gender: 'f' },
+        { id: 'seoyeon', name: '소희', tag: '허쉬컷 · 프렌치 트위드 & 진주', gender: 'f' },
+        { id: 'hayoon',  name: '채원', tag: '로우번 · 코지 퍼자켓 & 버건디니트', gender: 'f' },
+        { id: 'dohyun',  name: '도윤', tag: '미소년 베이비펌 · 크림 가디건 남친룩', gender: 'm' },
+        { id: 'junwoo',  name: '진영', tag: '댄디컷 · 네이비 바시티 & 그레이후드', gender: 'm' },
+        { id: 'minjae',  name: '시우', tag: '장발 리프컷 · 블랙 무스탕 & 실버체인', gender: 'm' },
+        { id: 'marcus',  name: '마커스', tag: '🇺🇸 흑인 모델 · 페이드컬 & 항공점퍼', gender: 'm' },
+        { id: 'camille', name: '카미유', tag: '🇫🇷 프랑스인 · 블론드 보브 & 베레모', gender: 'f' },
+        { id: 'liam',    name: '리암', tag: '🇦🇺 호주인 · 썬탠 서퍼컷 & 린넨셔츠', gender: 'm' },
+        { id: 'yui',     name: '유이', tag: '🇯🇵 일본인 · 실키 히메컷 & 니트베스트', gender: 'f' }
+      );
+
+      // 3. 현실적 피부톤·이목구비·헤어 팔레트 (과한 원색 제거, 자연스러운 실사풍 색감)
+      const REALISTIC_PALETTES = {
+        jisu: {
+          skinHi: '#fff5ef', skinMid: '#f6d6c6', skinLo: '#d9a892',
+          eyeShadow: '#c78c7d', irisOut: '#1c1210', irisMid: '#4f322a', irisHi: '#8a5d50',
+          lipTop: '#cf747e', lipBot: '#b55460',
+          hairHi: '#5c3c31', hairMid: '#2e1c16', hairLo: '#140b08',
+          brow: '#291a14', mole: [73.6, 58.6], freckle: false, lash: true
+        },
+        seoyeon: {
+          skinHi: '#fff7f2', skinMid: '#f7dacb', skinLo: '#dbad97',
+          eyeShadow: '#c99484', irisOut: '#19110d', irisMid: '#593929', irisHi: '#96664b',
+          lipTop: '#d6787e', lipBot: '#bd575f',
+          hairHi: '#6b4739', hairMid: '#362119', hairLo: '#170d0a',
+          brow: '#332018', mole: [46.2, 56.8], freckle: false, lash: true
+        },
+        hayoon: {
+          skinHi: '#fff4ec', skinMid: '#f4d2be', skinLo: '#d4a389',
+          eyeShadow: '#c98e82', irisOut: '#151013', irisMid: '#422c31', irisHi: '#7a525c',
+          lipTop: '#d46b7d', lipBot: '#b8495c',
+          hairHi: '#423d47', hairMid: '#1d1a21', hairLo: '#0a090d',
+          brow: '#201c24', mole: null, freckle: false, lash: true
+        },
+        dohyun: { // 도윤: 깔끔한 미소년 베이비펌
+          skinHi: '#fff3eb', skinMid: '#f2cfba', skinLo: '#cc9c80',
+          eyeShadow: '#ad8472', irisOut: '#10141c', irisMid: '#2c3647', irisHi: '#596d8c',
+          lipTop: '#c98080', lipBot: '#ad6163',
+          hairHi: '#4f3b33', hairMid: '#261c18', hairLo: '#110c0a',
+          brow: '#211815', mole: [45.0, 56.5], freckle: false, lash: false
+        },
+        junwoo: {
+          skinHi: '#fff2e8', skinMid: '#efd0bc', skinLo: '#cfa085',
+          eyeShadow: '#b08674', irisOut: '#17110d', irisMid: '#4a3123', irisHi: '#855c44',
+          lipTop: '#c7807e', lipBot: '#a8605f',
+          hairHi: '#5e4437', hairMid: '#302119', hairLo: '#140d09',
+          brow: '#2b1e17', mole: null, freckle: false, lash: false
+        },
+        minjae: {
+          skinHi: '#faefe7', skinMid: '#ecc7b1', skinLo: '#c7967a',
+          eyeShadow: '#9e7c78', irisOut: '#0c1018', irisMid: '#243045', irisHi: '#526a91',
+          lipTop: '#bf767a', lipBot: '#9e565b',
+          hairHi: '#3d485e', hairMid: '#151a24', hairLo: '#07090d',
+          brow: '#141924', mole: [74.2, 55.8], freckle: false, lash: false
+        },
+        marcus: { // 마커스: 흑인 모델 (리치 에스프레소 & 브론즈 하이라이트)
+          skinHi: '#a66b46', skinMid: '#7d492a', skinLo: '#4a2612',
+          eyeShadow: '#3d1d0c', irisOut: '#0d0806', irisMid: '#2b1911', irisHi: '#5c3a29',
+          lipTop: '#6e3b32', lipBot: '#8f5247',
+          hairHi: '#2e2927', hairMid: '#171413', hairLo: '#080707',
+          brow: '#0d0b0a', mole: null, freckle: false, lash: false, isDarkSkin: true
+        },
+        camille: { // 카미유: 프랑스인 (포슬린 스킨 + 은은한 주근깨 + 그린헤이즐 눈 + 허니블론드)
+          skinHi: '#fff7f3', skinMid: '#f7ddd1', skinLo: '#dbb4a2',
+          eyeShadow: '#c79687', irisOut: '#17241c', irisMid: '#3f5e48', irisHi: '#82ab83',
+          lipTop: '#cc6c73', lipBot: '#ab4c55',
+          hairHi: '#eed29d', hairMid: '#c49d62', hairLo: '#876535',
+          brow: '#9e7b47', mole: null, freckle: true, lash: true
+        },
+        liam: { // 리암: 호주인 (썬탠 골든 피부 + 오션블루 눈 + 골드 서퍼헤어)
+          skinHi: '#f7d5b7', skinMid: '#dfa87f', skinLo: '#b37a52',
+          eyeShadow: '#9e6a47', irisOut: '#122940', irisMid: '#2b679c', irisHi: '#6eb4eb',
+          lipTop: '#bd756c', lipBot: '#a15850',
+          hairHi: '#fae39c', hairMid: '#d4ad59', hairLo: '#96722d',
+          brow: '#9e7b36', mole: null, freckle: false, lash: false
+        },
+        yui: { // 유이: 일본인 (맑은 아이보리 + 짙은 브라운 눈 + 제트블랙 히메컷)
+          skinHi: '#fff9f5', skinMid: '#fae2d6', skinLo: '#dfb7a4',
+          eyeShadow: '#d49a92', irisOut: '#120b09', irisMid: '#3d251e', irisHi: '#754e42',
+          lipTop: '#de7c83', lipBot: '#c45c65',
+          hairHi: '#343540', hairMid: '#15161c', hairLo: '#07070a',
+          brow: '#18181f', mole: [45.8, 59.2], freckle: false, lash: true
+        }
+      };
+
+      let v9Uid = 0;
+
+      // 4. 에어브러시 소프트 음영 & 자연 비율 초상화 렌더러 V9.0
+      window.renderRealisticPortraitSVG = function (styleId, drunkPct, seatKey, forceSantaHat = false) {
+        const st = CHARACTER_STYLES.find(s => s.id === styleId) || CHARACTER_STYLES[0];
+        const pal = REALISTIC_PALETTES[st.id] || REALISTIC_PALETTES.jisu;
+        const isFemale = st.gender === 'f';
+        const isParis = Boolean(appState.isParisMode);
+        const showSanta = (forceSantaHat || appState.isChristmasMode) && !isParis;
+
+        v9Uid = (v9Uid + 1) % 999999;
+        const uid = `r9_${st.id}_${String(seatKey).replace(/[^a-zA-Z0-9]/g, '')}_${v9Uid}`;
+
+        const blushAlpha = Math.min(0.78, Math.max(0.14, (drunkPct / 100) * 0.78));
+        const noseFlushAlpha = Math.min(0.45, Math.max(0, ((drunkPct - 25) / 75) * 0.45));
+        const sleepy = drunkPct >= 75 ? 1.25 : (drunkPct >= 45 ? 0.6 : 0);
+
+        // 자연스러운 인간 두상 & 턱선
+        const facePath = isFemale
+          ? 'M 38.8,43.0 C 38.6,23.5 48.0,16.5 60,16.5 C 72.0,16.5 81.4,23.5 81.2,43.0 C 80.9,58.0 74.6,70.2 63.6,77.2 C 61.3,78.6 58.7,78.6 56.4,77.2 C 45.4,70.2 39.1,58.0 38.8,43.0 Z'
+          : 'M 37.4,42.0 C 37.2,22.5 47.6,15.8 60,15.8 C 72.4,15.8 82.8,22.5 82.6,42.0 C 82.2,55.8 78.6,67.6 67.6,75.8 C 63.8,78.8 56.2,78.8 52.4,75.8 C 41.4,67.6 37.8,55.8 37.4,42.0 Z';
+
+        // 자연스러운 눈 간격 & 아몬드형 눈매
+        const topLidDrop = sleepy * 1.45;
+        const eyeLPath = isFemale
+          ? `M 42.4,50.0 Q 48.4,${(45.9 + topLidDrop).toFixed(2)} 54.4,50.2 Q 48.4,53.2 42.4,50.0 Z`
+          : `M 42.2,50.0 Q 48.4,${(46.7 + topLidDrop).toFixed(2)} 54.6,50.1 Q 48.4,52.6 42.2,50.0 Z`;
+        const eyeRPath = isFemale
+          ? `M 65.6,50.2 Q 71.6,${(45.9 + topLidDrop).toFixed(2)} 77.6,50.0 Q 71.6,53.2 65.6,50.2 Z`
+          : `M 65.4,50.1 Q 71.6,${(46.7 + topLidDrop).toFixed(2)} 77.8,50.0 Q 71.6,52.6 65.4,50.0 Z`;
+
+        // --- 뒷머리 ---
+        let backHairSVG = '';
+        if (st.id === 'jisu') {
+          backHairSVG = `
+            <path d="M 27,39 C 15,66 14,106 23,136 L 97,136 C 106,106 105,66 93,39 C 86,16 74,9 60,9 C 46,9 34,16 27,39 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 22,64 Q 30,85 23,110 Q 28,124 25,136 M 98,64 Q 90,85 97,110 Q 92,124 95,136" fill="none" stroke="${pal.hairHi}" stroke-width="2.2" opacity="0.48" stroke-linecap="round"/>
+            <path d="M 35,76 L 36,136 L 84,136 L 85,76 Z" fill="${pal.hairLo}" opacity="0.52"/>
+          `;
+        } else if (st.id === 'seoyeon') {
+          backHairSVG = `
+            <path d="M 29,40 C 20,66 20,102 28,127 L 41,112 L 79,112 L 92,127 C 100,102 100,66 91,40 C 84,16 73,10 60,10 C 47,10 36,16 29,40 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 38,76 L 37,116 L 83,116 L 82,76 Z" fill="${pal.hairLo}" opacity="0.58"/>
+          `;
+        } else if (st.id === 'hayoon') {
+          backHairSVG = `
+            <circle cx="84.5" cy="64" r="14" fill="url(#hairG_${uid})"/>
+            <path d="M 79,56 Q 89,61 84,73" fill="none" stroke="${pal.hairHi}" stroke-width="1.8" opacity="0.5" stroke-linecap="round"/>
+            <path d="M 34,36 C 32,56 36,78 44,86 L 76,86 C 84,78 88,56 86,36 Z" fill="${pal.hairLo}"/>
+          `;
+        } else if (st.id === 'camille') { // 카미유: 프렌치 턱선 보브웨이브
+          backHairSVG = `
+            <path d="M 29,40 C 22,60 22,82 29,96 C 35,98 40,94 42,88 L 78,88 C 80,94 85,98 91,96 C 98,82 98,60 91,40 C 85,16 73,10 60,10 C 47,10 35,16 29,40 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 26,64 Q 30,82 28,94 M 94,64 Q 90,82 92,94" fill="none" stroke="${pal.hairHi}" stroke-width="2" opacity="0.55" stroke-linecap="round"/>
+          `;
+        } else if (st.id === 'yui') { // 유이: 일본 실키 롱 스트레이트 + 히메컷
+          backHairSVG = `
+            <path d="M 30,38 C 26,66 25,104 28,136 L 92,136 C 95,104 94,66 90,38 C 84,15 73,9 60,9 C 47,9 36,15 30,38 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 35,76 L 36,136 L 84,136 L 85,76 Z" fill="${pal.hairLo}" opacity="0.65"/>
+          `;
+        } else if (st.id === 'marcus') { // 마커스: 깔끔한 로우 페이드 아프로 컬
+          backHairSVG = `
+            <path d="M 33,40 C 31,20 42,8 60,8 C 78,8 89,20 87,40 C 86,52 84,60 82,66 L 38,66 C 36,60 34,52 33,40 Z" fill="url(#hairG_${uid})"/>
+          `;
+        } else if (st.id === 'dohyun') { // 도윤: 부드러운 미소년 베이비펌 볼륨
+          backHairSVG = `
+            <path d="M 30,41 C 28,23 36,10 49,8 C 56,6 64,6 71,8 C 84,10 92,23 90,41 C 91,52 88,65 82,76 L 38,76 C 32,65 29,52 30,41 Z" fill="url(#hairG_${uid})"/>
+          `;
+        } else if (st.id === 'minjae') {
+          backHairSVG = `
+            <path d="M 30,42 C 25,65 25,84 30,96 L 89,96 C 95,84 95,65 90,42 C 84,16 73,9 60,9 C 47,9 36,16 30,42 Z" fill="url(#hairG_${uid})"/>
+          `;
+        } else {
+          backHairSVG = `
+            <path d="M 32,40 C 29,58 32,76 37,84 L 83,84 C 88,76 91,58 88,40 C 83,16 72,9 60,9 C 48,9 37,16 32,40 Z" fill="url(#hairG_${uid})"/>
+          `;
+        }
+
+        // --- 앞머리 (정수리 풀커버 + 자연스러운 머릿결) ---
+        let frontHairSVG = '';
+        if (st.id === 'jisu') { // 지현: 글로시 다크 체스트넛 여신 S컬 (핑크머리 제거!)
+          frontHairSVG = `
+            <path d="M 32,46 C 30,17 44,8 60,8 C 76,8 90,17 88,46 C 83,30 74,22 60,22 C 46,22 37,30 32,46 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 56,19 C 47,26 41,37 38,53 C 34,42 36,27 48,20 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 63,19 C 72,26 78,37 82,53 C 86,42 84,27 72,20 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 48,22 Q 46,32 43,39 M 68,22 Q 71,32 74,39" fill="none" stroke="${pal.hairMid}" stroke-width="1.4" opacity="0.85" stroke-linecap="round"/>
+            <path d="M 41,17 Q 60,11 79,17" fill="none" stroke="#ffffff" stroke-width="1.9" opacity="0.28" stroke-linecap="round"/>
+            <!-- 미니멀한 진주 헤어핀 포인트 -->
+            <g transform="translate(75, 29) rotate(22)">
+              <line x1="-6" y1="0" x2="6" y2="0" stroke="#fde68a" stroke-width="1.5" stroke-linecap="round"/>
+              <circle cx="-3.5" cy="0" r="1.4" fill="#ffffff"/><circle cx="0" cy="0" r="1.6" fill="#ffffff"/><circle cx="3.5" cy="0" r="1.4" fill="#ffffff"/>
+            </g>
+          `;
+        } else if (st.id === 'seoyeon') {
+          frontHairSVG = `
+            <path d="M 32,47 C 31,19 44,9 60,9 C 76,9 89,19 88,47 C 82,29 73,22 60,22 C 47,22 38,29 32,47 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 46,22 Q 44,33 43,41 M 54,21 Q 53,32 52,38 M 66,21 Q 67,32 68,38 M 74,22 Q 76,33 77,41" fill="none" stroke="${pal.hairMid}" stroke-width="1.5" opacity="0.85" stroke-linecap="round"/>
+            <path d="M 34,37 C 31,56 33,76 41,92 C 37,74 37,56 39,40 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 86,37 C 89,56 87,76 79,92 C 83,74 83,56 81,40 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 43,17 Q 60,12 77,17" fill="none" stroke="#ffffff" stroke-width="1.6" opacity="0.24" stroke-linecap="round"/>
+          `;
+        } else if (st.id === 'hayoon') {
+          frontHairSVG = `
+            <path d="M 33,45 C 32,18 45,9 60,9 C 75,9 88,18 87,45 C 80,28 70,22 60,23 C 50,22 40,28 33,45 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 59,22 Q 54,32 49,38 M 61,22 Q 66,32 71,38" fill="none" stroke="${pal.hairMid}" stroke-width="1.7" stroke-linecap="round"/>
+            <path d="M 36,41 Q 32,54 37,65 M 84,41 Q 87,52 83,63" fill="none" stroke="${pal.hairMid}" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M 44,17 Q 60,12 76,17" fill="none" stroke="#ffffff" stroke-width="1.6" opacity="0.22" stroke-linecap="round"/>
+          `;
+        } else if (st.id === 'dohyun') { // 도윤: 자연스럽고 부드러운 미소년 베이비펌
+          frontHairSVG = `
+            <path d="M 31,44 C 29,24 36,11 49,9 C 56,7 64,7 71,9 C 84,11 91,24 89,44 C 85,31 76,24 60,24 C 44,24 35,31 31,44 Z" fill="url(#hairG_${uid})"/>
+            <!-- 찰랑이면서도 볼륨감 있는 베이비펌 S컬 웨이브 (뭉침 없는 자연스러움) -->
+            <path d="M 38,24 C 35,32 37,39 42,41 C 41,34 43,29 47,25 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 47,22 C 46,31 50,37 56,37 C 55,31 56,26 59,23 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 60,22 C 62,31 66,37 72,37 C 71,31 71,26 73,23 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 73,23 C 77,31 80,38 78,42 C 82,40 85,33 83,25 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 44,16 Q 53,12 62,15 M 64,15 Q 72,12 78,17" fill="none" stroke="${pal.hairHi}" stroke-width="1.6" opacity="0.55" stroke-linecap="round"/>
+            <path d="M 35,38 Q 33,47 36,53 M 85,38 Q 87,47 84,53" fill="none" stroke="${pal.hairLo}" stroke-width="1.9" stroke-linecap="round"/>
+          `;
+        } else if (st.id === 'junwoo') {
+          frontHairSVG = `
+            <path d="M 32,45 C 31,17 45,9 60,9 C 75,9 89,17 88,45 C 83,31 75,24 60,24 C 45,24 37,31 32,45 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 42,24 Q 44,35 43,41 M 52,22 Q 53,34 52,40 M 61,22 Q 61,34 60,40 M 70,22 Q 70,34 71,40 M 78,24 Q 77,35 78,41" fill="none" stroke="${pal.hairMid}" stroke-width="2.1" stroke-linecap="round"/>
+            <path d="M 45,16 Q 60,12 75,16" fill="none" stroke="#ffffff" stroke-width="1.5" opacity="0.22" stroke-linecap="round"/>
+          `;
+        } else if (st.id === 'minjae') {
+          frontHairSVG = `
+            <path d="M 31,47 C 29,18 44,9 60,9 C 76,9 91,18 89,47 C 83,29 73,22 60,22 C 47,22 37,29 31,47 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 59,20 C 49,26 42,37 39,55 C 35,44 37,29 47,21 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 61,20 C 71,26 78,37 81,55 C 85,44 83,29 73,21 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 42,17 Q 60,12 78,17" fill="none" stroke="#ffffff" stroke-width="1.5" opacity="0.22" stroke-linecap="round"/>
+          `;
+        } else if (st.id === 'marcus') { // 마커스: 샤프한 라인업 & 텍스처 컬 탑
+          frontHairSVG = `
+            <path d="M 34,40 C 33,19 43,9 60,9 C 77,9 87,19 86,40 C 83,28 79,25 60,25 C 41,25 37,28 34,40 Z" fill="url(#hairG_${uid})"/>
+            <!-- 짧은 텍스처 트위스트 컬 디테일 -->
+            <path d="M 44,15 Q 48,12 52,15 M 56,13 Q 60,10 64,13 M 68,15 Q 72,12 76,15 M 40,21 Q 44,18 48,21 M 52,20 Q 56,17 60,20 M 64,20 Q 68,17 72,20 M 75,21 Q 79,18 82,21" fill="none" stroke="${pal.hairHi}" stroke-width="1.7" opacity="0.65" stroke-linecap="round"/>
+          `;
+        } else if (st.id === 'camille') { // 카미유: 프렌치 뱅 블론드 + 와인 울 베레모!
+          frontHairSVG = `
+            <path d="M 32,46 C 31,20 44,10 60,10 C 76,10 89,20 88,46 C 82,30 73,23 60,23 C 47,23 38,30 32,46 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 44,24 Q 44,34 42,40 M 53,23 Q 53,33 52,39 M 62,23 Q 63,33 63,39 M 71,24 Q 73,34 75,40" fill="none" stroke="${pal.hairMid}" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M 33,38 C 30,54 31,73 37,88 C 35,71 36,54 39,40 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 87,38 C 90,54 89,73 83,88 C 85,71 84,54 81,40 Z" fill="url(#hairG_${uid})"/>
+            <!-- 프렌치 버건디 베레모 -->
+            <g transform="rotate(-10 60 22)">
+              <path d="M 30,27 C 31,10 54,4 79,9 C 90,12 93,21 86,27 Z" fill="#881337" stroke="#4c0519" stroke-width="0.9"/>
+              <path d="M 34,27 Q 60,24 85,27" fill="none" stroke="#be123c" stroke-width="2.2" stroke-linecap="round"/>
+              <line x1="60" y1="6" x2="62" y2="2" stroke="#4c0519" stroke-width="1.8" stroke-linecap="round"/>
+            </g>
+          `;
+        } else if (st.id === 'liam') { // 리암: 바람에 날린 골든 서퍼 웨이브
+          frontHairSVG = `
+            <path d="M 31,45 C 29,17 44,8 60,8 C 76,8 91,17 89,45 C 84,30 75,22 63,21 C 69,30 70,40 65,45 C 66,34 62,26 55,22 C 47,26 42,35 38,44 C 35,41 33,43 31,45 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 55,20 Q 47,30 43,40 M 64,20 Q 73,29 77,40 M 44,15 Q 58,10 73,16" fill="none" stroke="${pal.hairHi}" stroke-width="1.8" opacity="0.68" stroke-linecap="round"/>
+          `;
+        } else { // 유이: 깔끔한 도쿄 시티걸 히메컷
+          frontHairSVG = `
+            <path d="M 32,47 C 31,19 44,9 60,9 C 76,9 89,19 88,47 C 82,29 73,23 60,23 C 47,23 38,29 32,47 Z" fill="url(#hairG_${uid})"/>
+            <!-- 시스루 풀뱅 -->
+            <path d="M 43,23 Q 44,34 43,40 M 51,22 Q 51,33 50,39 M 59,22 Q 59,33 59,39 M 67,22 Q 67,33 68,39 M 75,23 Q 75,34 76,40" fill="none" stroke="${pal.hairMid}" stroke-width="1.9" stroke-linecap="round"/>
+            <!-- 히메컷 사이드 스트레이트 턱선 커팅 -->
+            <path d="M 32,38 L 32,74 L 40,74 L 39,40 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 88,38 L 88,74 L 80,74 L 81,40 Z" fill="url(#hairG_${uid})"/>
+            <path d="M 43,17 Q 60,12 77,17" fill="none" stroke="#ffffff" stroke-width="1.7" opacity="0.26" stroke-linecap="round"/>
+          `;
+        }
+
+        // --- 개성 가득 의상 (파리 3차 모드 지원 포함) ---
+        let outfitSVG = '';
+        if (isParis) {
+          outfitSVG = isFemale
+            ? `<path d="M 16,136 C 19,102 36,92 60,92 C 84,92 101,102 104,136 Z" fill="#18181b"/><path d="M 42,92 L 60,115 L 78,92 Z" fill="url(#skinG_${uid})"/><path d="M 49,89 Q 60,96 71,89" fill="none" stroke="#ffffff" stroke-width="1.9" stroke-dasharray="1 2.8" stroke-linecap="round"/><circle cx="60" cy="96" r="2" fill="#fef08a"/>`
+            : `<path d="M 10,136 C 13,95 33,87 60,87 C 87,87 107,95 110,136 Z" fill="#0f172a"/><polygon points="46,87 60,124 74,87" fill="#ffffff"/><polygon points="54,91 60,94 66,91 66,97 60,94 54,97" fill="#9f1239"/>`;
+        } else if (st.id === 'jisu') {
+          outfitSVG = `
+            <path d="M 14,136 C 18,100 35,91 60,91 C 85,91 102,100 106,136 Z" fill="#926344"/>
+            <path d="M 27,136 C 29,105 41,96 60,96 C 79,96 91,105 93,136 Z" fill="#fbf7f2" stroke="#e7ded4" stroke-width="0.9"/>
+            <path d="M 40,92 Q 60,104 80,92 L 60,109 Z" fill="url(#skinG_${uid})"/>
+            <path d="M 35,95 Q 60,106 85,95" fill="none" stroke="#f3ebe2" stroke-width="4" stroke-linecap="round"/>
+            <path d="M 50,91 Q 60,99 70,91" fill="none" stroke="#d97706" stroke-width="0.9"/>
+            <circle cx="60" cy="98.5" r="1.5" fill="#fde68a"/>
+          `;
+        } else if (st.id === 'seoyeon') {
+          outfitSVG = `
+            <path d="M 15,136 C 18,99 35,90 60,90 C 85,90 102,99 105,136 Z" fill="#1e293b" stroke="#475569" stroke-width="0.9"/>
+            <path d="M 46,90 L 60,121 L 74,90 Z" fill="#fff5f5"/>
+            <path d="M 43,91 L 57,123 M 77,91 L 63,123" stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="1.8 2.2"/>
+            <path d="M 54,96 L 60,100 L 66,96 L 60,103 Z" fill="#1e293b"/>
+          `;
+        } else if (st.id === 'hayoon') { // 채원: 코지 아이보리 퍼 자켓 + 버건디 목폴라
+          outfitSVG = `
+            <path d="M 14,136 C 17,99 34,90 60,90 C 86,90 103,99 106,136 Z" fill="#f5efe8" stroke="#dfd3c5" stroke-width="1.2"/>
+            <polygon points="46,91 60,136 74,91" fill="#881337"/>
+            <rect x="50" y="83" width="20" height="11" rx="3.5" fill="#9f1239"/>
+          `;
+        } else if (st.id === 'dohyun') { // 도윤: 크림 케이블 니트 가디건 + 화이트 티 + 실버 체인
+          outfitSVG = `
+            <path d="M 10,136 C 13,95 33,87 60,87 C 87,87 107,95 110,136 Z" fill="#f5efe6" stroke="#ded4c8" stroke-width="1"/>
+            <polygon points="45,87 60,122 75,87" fill="#ffffff"/>
+            <path d="M 44,87 L 60,124 L 76,87" fill="none" stroke="#d6cabe" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M 31,94 L 31,134 M 89,94 L 89,134" stroke="#e5ddd3" stroke-width="2" stroke-dasharray="4 3"/>
+            <path d="M 49,88 Q 60,101 71,88" fill="none" stroke="#94a3b8" stroke-width="1.2"/>
+          `;
+        } else if (st.id === 'junwoo') { // 진영: 네이비 바시티 자켓 + 그레이 후드
+          outfitSVG = `
+            <path d="M 10,136 C 13,95 33,87 60,87 C 87,87 107,95 110,136 Z" fill="#1e3a8a"/>
+            <path d="M 10,136 C 12,108 18,98 28,94 L 31,136 Z M 110,136 C 108,108 102,98 92,94 L 89,136 Z" fill="#f1f5f9"/>
+            <polygon points="45,87 60,118 75,87" fill="#94a3b8"/>
+            <line x1="56" y1="100" x2="56" y2="112" stroke="#ffffff" stroke-width="1.3"/>
+            <line x1="64" y1="100" x2="64" y2="112" stroke="#ffffff" stroke-width="1.3"/>
+          `;
+        } else if (st.id === 'minjae') { // 시우: 블랙 레더 무스탕
+          outfitSVG = `
+            <path d="M 10,136 C 13,95 33,87 60,87 C 87,87 107,95 110,136 Z" fill="#141417"/>
+            <polygon points="35,87 51,115 41,123 25,96" fill="#27272a" stroke="#52525b" stroke-width="0.9"/>
+            <polygon points="85,87 69,115 79,123 95,96" fill="#27272a" stroke="#52525b" stroke-width="0.9"/>
+            <polygon points="49,88 60,122 71,88" fill="#1f1f23"/>
+            <path d="M 49,91 Q 60,104 71,91" fill="none" stroke="#e2e8f0" stroke-width="1.3"/>
+          `;
+        } else if (st.id === 'marcus') { // 마커스: 올리브 카키 항공점퍼 + 화이트 티 + 골드 체인
+          outfitSVG = `
+            <path d="M 9,136 C 12,95 32,87 60,87 C 88,87 108,95 111,136 Z" fill="#3f4d36" stroke="#283322" stroke-width="1"/>
+            <polygon points="44,87 60,118 76,87" fill="#f8fafc"/>
+            <path d="M 45,87 Q 60,96 75,87" fill="none" stroke="#283322" stroke-width="3.5"/>
+            <path d="M 47,89 Q 60,102 73,89" fill="none" stroke="#fbbf24" stroke-width="1.8"/>
+          `;
+        } else if (st.id === 'camille') { // 카미유: 카멜 블레이저 + 블랙 터틀넥
+          outfitSVG = `
+            <path d="M 14,136 C 18,99 35,90 60,90 C 85,90 102,99 106,136 Z" fill="#a8764c"/>
+            <polygon points="44,90 60,134 76,90" fill="#18181b"/>
+            <rect x="50" y="83" width="20" height="11" rx="3" fill="#18181b"/>
+            <path d="M 38,91 L 50,128 L 43,128 Z M 82,91 L 70,128 L 77,128 Z" fill="#8c5e38"/>
+          `;
+        } else if (st.id === 'liam') { // 리암: 네이비 린넨 오픈카라 셔츠
+          outfitSVG = `
+            <path d="M 10,136 C 13,95 33,87 60,87 C 87,87 107,95 110,136 Z" fill="#1e3a5f"/>
+            <polygon points="46,87 60,115 74,87" fill="url(#skinG_${uid})"/>
+            <polygon points="46,87 38,104 51,106" fill="#2b4c78"/><polygon points="74,87 82,104 69,106" fill="#2b4c78"/>
+            <path d="M 52,89 Q 60,101 68,89" fill="none" stroke="#cbd5e1" stroke-width="1.1"/>
+            <circle cx="60" cy="99" r="1.4" fill="#94a3b8"/>
+          `;
+        } else { // 유이: 오트밀 니트 베스트 + 화이트 셔츠 + 체크 리본
+          outfitSVG = `
+            <path d="M 15,136 C 18,100 35,91 60,91 C 85,91 102,100 105,136 Z" fill="#e7dfd5"/>
+            <polygon points="46,91 60,116 74,91" fill="#ffffff"/>
+            <path d="M 47,90 L 57,102 L 60,97 L 63,102 L 73,90" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8"/>
+            <polygon points="55,101 60,103 65,101 64,107 60,105 56,107" fill="#b91c1c"/>
+          `;
+        }
+
+        // --- 자연스러운 해부학적 목선 (직사각형 제거 -> 승모근·쇄골로 이어지는 곡선) ---
+        const neckPath = isFemale
+          ? 'M 52.8,72 L 52.5,83 Q 51.5,89 45,94 L 75,94 Q 68.5,89 67.5,83 L 67.2,72 Z'
+          : 'M 51.0,71 L 50.5,82 Q 49.0,88 42,93 L 78,93 Q 71.0,88 69.5,82 L 69.0,71 Z';
+
+        // --- 귀걸이 ---
+        let accSVG = '';
+        if (st.id === 'jisu' || st.id === 'camille') {
+          accSVG = `<circle cx="36.6" cy="59.2" r="1.5" fill="#fde68a"/><circle cx="83.4" cy="59.2" r="1.5" fill="#fde68a"/>`;
+        } else if (st.id === 'hayoon') {
+          accSVG = `<circle cx="36.4" cy="60.5" r="3.0" fill="none" stroke="#fbbf24" stroke-width="1.2"/><circle cx="83.6" cy="60.5" r="3.0" fill="none" stroke="#fbbf24" stroke-width="1.2"/>`;
+        } else if (st.id === 'minjae' || st.id === 'marcus') {
+          accSVG = `<circle cx="35.8" cy="58.8" r="1.8" fill="#fde68a"/>`;
+        }
+
+        const santaHatSVG = showSanta ? `
+          <path d="M 33,26 C 35,10 56,3 76,12 C 84,16 90,22 93,27 L 33,26 Z" fill="#dc2626"/>
+          <rect x="31" y="23" width="56" height="7" rx="3.5" fill="#ffffff"/><circle cx="94" cy="26" r="4.8" fill="#ffffff"/>
+        ` : '';
+
+        // --- 눈썹 ---
+        const browSVG = isFemale
+          ? `<path d="M 42.0,43.0 Q 48.4,40.8 54.4,42.5" fill="none" stroke="${pal.brow}" stroke-width="1.35" stroke-linecap="round" opacity="0.86"/>
+             <path d="M 65.6,42.5 Q 71.6,40.8 78.0,43.0" fill="none" stroke="${pal.brow}" stroke-width="1.35" stroke-linecap="round" opacity="0.86"/>`
+          : `<path d="M 41.4,42.2 L 49.0,40.7 L 54.8,42.0" fill="none" stroke="${pal.brow}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>
+             <path d="M 65.2,42.0 L 71.0,40.7 L 78.6,42.2" fill="none" stroke="${pal.brow}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>`;
+
+        let svgStr = `
+          <svg id="portraitSvg-${seatKey}" viewBox="0 0 120 136" class="portrait-breathe" style="filter:drop-shadow(0 8px 16px rgba(0,0,0,0.62));">
+            <defs>
+              <filter id="softBlur_${uid}" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="1.4"/>
+              </filter>
+              <filter id="microBlur_${uid}" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="0.55"/>
+              </filter>
+              <linearGradient id="skinG_${uid}" x1="25%" y1="0%" x2="75%" y2="100%">
+                <stop offset="0%" stop-color="${pal.skinHi}"/>
+                <stop offset="56%" stop-color="${pal.skinMid}"/>
+                <stop offset="100%" stop-color="${pal.skinLo}"/>
+              </linearGradient>
+              <linearGradient id="hairG_${uid}" x1="20%" y1="0%" x2="80%" y2="100%">
+                <stop offset="0%" stop-color="${pal.hairHi}"/>
+                <stop offset="46%" stop-color="${pal.hairMid}"/>
+                <stop offset="100%" stop-color="${pal.hairLo}"/>
+              </linearGradient>
+              <radialGradient id="irisG_${uid}" cx="50%" cy="42%" r="55%">
+                <stop offset="0%" stop-color="${pal.irisHi}"/>
+                <stop offset="56%" stop-color="${pal.irisMid}"/>
+                <stop offset="100%" stop-color="${pal.irisOut}"/>
+              </radialGradient>
+              <linearGradient id="lipG_${uid}" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="${pal.lipTop}"/>
+                <stop offset="100%" stop-color="${pal.lipBot}"/>
+              </linearGradient>
+              <radialGradient id="blushG_${uid}" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="${pal.isDarkSkin ? '#a84a56' : '#f47280'}" stop-opacity="0.72"/>
+                <stop offset="65%" stop-color="${pal.isDarkSkin ? '#a84a56' : '#fda4af'}" stop-opacity="0.25"/>
+                <stop offset="100%" stop-color="#fda4af" stop-opacity="0"/>
+              </radialGradient>
+              <clipPath id="faceClip_${uid}"><path d="${facePath}"/></clipPath>
+              <clipPath id="eyeLClip_${uid}"><path d="${eyeLPath}"/></clipPath>
+              <clipPath id="eyeRClip_${uid}"><path d="${eyeRPath}"/></clipPath>
+            </defs>
+
+            ${backHairSVG}
+
+            <!-- 자연스러운 목 & 턱 밑 부드러운 에어브러시 그림자 -->
+            <path d="${neckPath}" fill="url(#skinG_${uid})"/>
+            <path d="M 51,73 Q 60,83 69,73 L 68,82 Q 60,87 52,82 Z" fill="${pal.skinLo}" opacity="0.65" filter="url(#softBlur_${uid})"/>
+
+            ${outfitSVG}
+
+            <!-- 쇄골 음영 -->
+            ${isFemale ? `<path d="M 46,94.5 Q 54,97 58,95.5 M 74,94.5 Q 66,97 62,95.5" fill="none" stroke="${pal.skinLo}" stroke-width="1.2" opacity="0.55" filter="url(#microBlur_${uid})" stroke-linecap="round"/>` : ''}
+
+            <!-- 귀 -->
+            <ellipse cx="37.2" cy="53.5" rx="3.1" ry="5.8" fill="url(#skinG_${uid})"/>
+            <ellipse cx="82.8" cy="53.5" rx="3.1" ry="5.8" fill="url(#skinG_${uid})"/>
+            <path d="M 36.6,51 Q 36.0,53.5 37.2,56 M 83.4,51 Q 84.0,53.5 82.8,56" fill="none" stroke="${pal.skinLo}" stroke-width="0.9"/>
+
+            <!-- 얼굴 베이스 + 소프트 에어브러시 입체 음영 -->
+            <path d="${facePath}" fill="url(#skinG_${uid})"/>
+            <g clip-path="url(#faceClip_${uid})">
+              <!-- 이마 앞머리 그림자 -->
+              <ellipse cx="60" cy="24" rx="25" ry="10" fill="${pal.skinLo}" opacity="0.32" filter="url(#softBlur_${uid})"/>
+              <!-- 광대 & 턱선 쉐딩 -->
+              <path d="M 35,38 Q 41,58 49,77 L 34,78 Z" fill="${pal.skinLo}" opacity="0.35" filter="url(#softBlur_${uid})"/>
+              <path d="M 85,38 Q 79,58 71,77 L 86,78 Z" fill="${pal.skinLo}" opacity="0.35" filter="url(#softBlur_${uid})"/>
+              <!-- 볼 터치 & 취기 홍조 -->
+              <ellipse cx="45.2" cy="57.6" rx="9.0" ry="4.8" fill="url(#blushG_${uid})" opacity="${blushAlpha.toFixed(2)}" filter="url(#softBlur_${uid})"/>
+              <ellipse cx="74.8" cy="57.6" rx="9.0" ry="4.8" fill="url(#blushG_${uid})" opacity="${blushAlpha.toFixed(2)}" filter="url(#softBlur_${uid})"/>
+              <ellipse cx="60" cy="57.2" rx="4.5" ry="2.2" fill="url(#blushG_${uid})" opacity="${noseFlushAlpha.toFixed(2)}" filter="url(#softBlur_${uid})"/>
+            </g>
+
+            <!-- 은은한 주근깨 (카미유) -->
+            ${pal.freckle ? `
+              <g fill="#b57459" opacity="0.45">
+                <circle cx="44" cy="56.5" r="0.5"/><circle cx="46.5" cy="57.8" r="0.45"/><circle cx="48.5" cy="56.8" r="0.4"/>
+                <circle cx="71.5" cy="56.8" r="0.4"/><circle cx="73.5" cy="57.8" r="0.45"/><circle cx="76" cy="56.5" r="0.5"/>
+              </g>
+            ` : ''}
+
+            ${browSVG}
+
+            <!-- 자연스러운 눈두덩 음영 + 실사풍 눈동자 -->
+            <g class="blink-lid">
+              <ellipse cx="48.4" cy="48.4" rx="5.8" ry="2.5" fill="${pal.eyeShadow}" opacity="${isFemale ? 0.34 : 0.22}" filter="url(#softBlur_${uid})"/>
+              <ellipse cx="71.6" cy="48.4" rx="5.8" ry="2.5" fill="${pal.eyeShadow}" opacity="${isFemale ? 0.34 : 0.22}" filter="url(#softBlur_${uid})"/>
+              <path d="M 43.0,46.6 Q 48.4,44.4 53.8,46.7" fill="none" stroke="${pal.skinLo}" stroke-width="0.75" opacity="0.68" stroke-linecap="round"/>
+              <path d="M 66.2,46.7 Q 71.6,44.4 77.0,46.6" fill="none" stroke="${pal.skinLo}" stroke-width="0.75" opacity="0.68" stroke-linecap="round"/>
+
+              <!-- 왼쪽 눈 -->
+              <path d="${eyeLPath}" fill="#fbfcfd"/>
+              <g clip-path="url(#eyeLClip_${uid})">
+                <circle cx="48.6" cy="50.0" r="3.4" fill="url(#irisG_${uid})"/>
+                <circle cx="48.6" cy="49.9" r="1.55" fill="#09090b"/>
+                <path d="M 46.5,51.4 Q 48.6,52.9 50.7,51.4" fill="none" stroke="${pal.irisHi}" stroke-width="0.95" opacity="0.85" stroke-linecap="round"/>
+                <rect x="42" y="45" width="13" height="2.4" fill="#09090b" opacity="0.16"/>
+                <circle cx="47.3" cy="48.8" r="0.95" fill="#ffffff"/>
+                <circle cx="50.0" cy="50.9" r="0.45" fill="#ffffff" opacity="0.88"/>
+              </g>
+
+              <!-- 오른쪽 눈 -->
+              <path d="${eyeRPath}" fill="#fbfcfd"/>
+              <g clip-path="url(#eyeRClip_${uid})">
+                <circle cx="71.4" cy="50.0" r="3.4" fill="url(#irisG_${uid})"/>
+                <circle cx="71.4" cy="49.9" r="1.55" fill="#09090b"/>
+                <path d="M 69.3,51.4 Q 71.4,52.9 73.5,51.4" fill="none" stroke="${pal.irisHi}" stroke-width="0.95" opacity="0.85" stroke-linecap="round"/>
+                <rect x="65" y="45" width="13" height="2.4" fill="#09090b" opacity="0.16"/>
+                <circle cx="70.1" cy="48.8" r="0.95" fill="#ffffff"/>
+                <circle cx="72.8" cy="50.9" r="0.45" fill="#ffffff" opacity="0.88"/>
+              </g>
+
+              <!-- 부드러운 아이라인 -->
+              <path d="M 42.1,${(49.9 + topLidDrop * 0.5).toFixed(2)} Q 48.4,${(45.6 + topLidDrop).toFixed(2)} 54.6,50.1" fill="none" stroke="#1c1412" stroke-width="${isFemale ? 1.55 : 1.45}" stroke-linecap="round"/>
+              <path d="M 65.4,50.1 Q 71.6,${(45.6 + topLidDrop).toFixed(2)} 77.9,${(49.9 + topLidDrop * 0.5).toFixed(2)}" fill="none" stroke="#1c1412" stroke-width="${isFemale ? 1.55 : 1.45}" stroke-linecap="round"/>
+              ${pal.lash ? `
+                <path d="M 42.2,49.5 L 40.6,48.0 M 77.8,49.5 L 79.4,48.0" stroke="#1c1412" stroke-width="0.9" stroke-linecap="round"/>
+              ` : ''}
+            </g>
+
+            <!-- 자연스러운 입체 코 (선을 그리지 않고 소프트 음영 + 하이라이트만 표현!) -->
+            <path d="M 58.3,48.5 Q 57.6,54.8 58.0,58.6 L 60.0,58.6 Q 59.5,53.5 59.8,48.5 Z" fill="${pal.skinLo}" opacity="0.48" filter="url(#softBlur_${uid})"/>
+            <ellipse cx="60.1" cy="54.2" rx="0.8" ry="4.0" fill="#ffffff" opacity="${pal.isDarkSkin ? '0.26' : '0.52'}" filter="url(#microBlur_${uid})"/>
+            <ellipse cx="60.0" cy="59.4" rx="2.4" ry="0.9" fill="${pal.skinLo}" opacity="0.52" filter="url(#microBlur_${uid})"/>
+            <circle cx="60.1" cy="58.0" r="0.9" fill="#ffffff" opacity="${pal.isDarkSkin ? '0.32' : '0.62'}" filter="url(#microBlur_${uid})"/>
+
+            <!-- 부드럽게 번진 리얼 립 틴트 & 턱 음영 -->
+            <g class="mouth-group">
+              <path d="M 54.4,66.2 Q 57.4,64.6 60.0,65.5 Q 62.6,64.6 65.6,66.2 Q 62.8,69.6 60.0,69.6 Q 57.2,69.6 54.4,66.2 Z" fill="url(#lipG_${uid})" opacity="${isFemale ? 0.86 : 0.72}" filter="url(#microBlur_${uid})"/>
+              <path d="M 54.5,66.3 Q 57.5,67.0 60.0,66.6 Q 62.5,67.0 65.5,66.3" fill="none" stroke="${pal.isDarkSkin ? '#2b120c' : '#7f2c33'}" stroke-width="0.7" opacity="0.55" stroke-linecap="round"/>
+              ${isFemale ? `<ellipse cx="60.2" cy="68.0" rx="2.1" ry="0.55" fill="#ffffff" opacity="0.45" filter="url(#microBlur_${uid})"/>` : ''}
+              <ellipse cx="60.0" cy="71.4" rx="2.6" ry="0.8" fill="${pal.skinLo}" opacity="0.48" filter="url(#microBlur_${uid})"/>
+            </g>
+
+            ${pal.mole ? `<circle cx="${pal.mole[0]}" cy="${pal.mole[1]}" r="0.75" fill="#3b231a" opacity="0.72"/>` : ''}
+            ${accSVG}
+            ${frontHairSVG}
+            ${santaHatSVG}
+          </svg>
+        `;
+
+        // 사용자 업로드 얼굴 사진 합성 유지
+        const isMyAvatar = seatKey === 'me' || seatKey === 'wc_mirror' || seatKey === 'walker_go' || seatKey === 'walker_back';
+        let customPhoto = isMyAvatar ? (appState.myFacePhoto || '') : '';
+        if (!isMyAvatar && (seatKey === '1' || seatKey === '2' || seatKey === '3')) {
+          const seatObj = typeof getSeatedCompanions === 'function' ? getSeatedCompanions()[Number(seatKey) - 1] : null;
+          if (seatObj && seatObj.facePhoto) customPhoto = seatObj.facePhoto;
+        }
+        if (customPhoto) {
+          const clipId = `v9PhotoClip_${uid}`;
+          const ringColor = isMyAvatar ? '#fbbf24' : '#34d399';
+          const photoOverlay = `
+            <defs><clipPath id="${clipId}"><circle cx="60" cy="48" r="33"/></clipPath></defs>
+            <circle cx="60" cy="48" r="34.5" fill="#0f172a" stroke="${ringColor}" stroke-width="2"/>
+            <image href="${customPhoto}" x="27" y="15" width="66" height="66" preserveAspectRatio="xMidYMid slice" clip-path="url(#${clipId})"/>
+            ${blushAlpha > 0.25 ? `<circle cx="60" cy="48" r="33" fill="#f43f5e" opacity="${(blushAlpha * 0.42).toFixed(2)}"/>` : ''}
+          `;
+          svgStr = svgStr.replace('</svg>', `${photoOverlay}</svg>`);
+        }
+        return svgStr;
+      };
+
+      // 5. 상단 [🌍 멤버교체] 버튼 & 모달 추가 (흑인/프랑스인/호주인/일본인도 테이블에 초대!)
+      const skyBtnGroup = document.querySelector('.sky-btn-group');
+      if (skyBtnGroup && !document.getElementById('memberSwapTopBtn')) {
+        const swapBtn = document.createElement('button');
+        swapBtn.id = 'memberSwapTopBtn';
+        swapBtn.type = 'button';
+        swapBtn.className = 'top-pill top-pill-swap';
+        swapBtn.textContent = '🌍 멤버교체';
+        swapBtn.onclick = () => window.openMemberSwapModal();
+        skyBtnGroup.insertBefore(swapBtn, skyBtnGroup.firstChild);
+      }
+
+      if (!document.getElementById('memberSwapModal')) {
+        const modalDiv = document.createElement('div');
+        modalDiv.id = 'memberSwapModal';
+        modalDiv.className = 'hidden pocha-modal-backdrop';
+        modalDiv.innerHTML = `
+          <div class="pocha-modal-box" style="max-width:480px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:10px;margin-bottom:12px;">
+              <div>
+                <span style="font-size:10px;font-weight:800;color:#f9a8d4;">GLOBAL POCHA CAST</span>
+                <h3 style="margin:2px 0 0;font-size:18px;font-weight:900;">🌍 같이 마실 테이블 멤버 바꾸기</h3>
+              </div>
+              <button type="button" onclick="closeMemberSwapModal()" style="padding:6px 12px;border-radius:10px;background:#1e293b;color:#e2e8f0;font-size:12px;font-weight:800;">닫기 ✕</button>
+            </div>
+            <div id="swapSeatRowsContainer"></div>
+            <button type="button" onclick="closeMemberSwapModal()" style="width:100%;padding:12px;border-radius:14px;background:linear-gradient(90deg,#ec4899,#8b5cf6);color:#fff;font-weight:900;font-size:13px;">
+              ✅ 이 멤버로 함께 마시기!
+            </button>
+          </div>
+        `;
+        document.body.appendChild(modalDiv);
+      }
+
+      window.openMemberSwapModal = function () {
+        renderSwapSeatRows();
+        document.getElementById('memberSwapModal').classList.remove('hidden');
+      };
+      window.closeMemberSwapModal = () => document.getElementById('memberSwapModal').classList.add('hidden');
+
+      window.swapSeatCharacter = function (seatIdx, styleId) {
+        const st = CHARACTER_STYLES.find(c => c.id === styleId);
+        if (!st) return;
+        AI_COMPANIONS_DEFAULT[seatIdx] = {
+          name: st.name,
+          shortName: st.name,
+          style: st.id,
+          isAI: true,
+          persona: st.id
+        };
+        appState.kickedSeats[seatIdx] = false;
+        renderSwapSeatRows();
+        renderAllVisuals();
+        const greetMap = {
+          marcus: '요~ 불러줘서 고마워! 한국 포차 분위기 진짜 끝내주는데? 🍻',
+          camille: '안녕~ 이 테이블 분위기 좋아 보여서 왔어! 오늘 잘 부탁해 🍷',
+          liam: '헤이 반가워! 오늘 바다 보면서 시원하게 소맥 한잔 달려보자고! 🌊',
+          yui: '안녕하세요~ 같이 마셔도 되나요? 저 한국 포차 너무 와보고 싶었어요! ✨',
+          dohyun: '어 자리 비었길래 앉았어. 오늘 술 꽤 들어가겠는데? ㅎㅎ',
+          jisu: '안녕~ 마침 한잔하고 싶었는데 잘됐다! 뭐 먹고 있었어?'
+        };
+        const msg = greetMap[st.id] || `안녕! 나도 이 자리 같이 앉을게 ㅎㅎ`;
+        showSeatSpeechBubble(seatIdx + 1, msg);
+        appendLocalChat(st.name, msg, 'other');
+      };
+
+      function renderSwapSeatRows() {
+        const box = document.getElementById('swapSeatRowsContainer');
+        if (!box) return;
+        const labels = ['10시석', '12시석', '2시석'];
+        box.innerHTML = [0, 1, 2].map(idx => {
+          const cur = AI_COMPANIONS_DEFAULT[idx];
+          const chips = CHARACTER_STYLES.map(c => `
+            <button type="button" onclick="swapSeatCharacter(${idx}, '${c.id}')" class="swap-pick-chip ${cur && cur.style === c.id ? 'active' : ''}">
+              ${c.name}
+            </button>
+          `).join('');
+          return `
+            <div class="swap-seat-row">
+              <div style="font-size:12px;font-weight:900;color:#fde68a;">🪑 ${labels[idx]} (현재: ${cur ? cur.shortName : '없음'})</div>
+              <div class="swap-mini-grid">${chips}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 6. 진짜 사람 같은 말투 & 티키타카 대화 엔진 (AI 티 제거!)
+      const chatContextMem = {
+        history: [],
+        lastSpeakerSeat: null,
+        lastAiStatement: '',
+        usedLines: []
+      };
+
+      function pickHumanLine(arr) {
+        const fresh = arr.filter(x => !chatContextMem.usedLines.includes(x));
+        const pool = fresh.length ? fresh : arr;
+        const chosen = pool[Math.floor(Math.random() * pool.length)];
+        chatContextMem.usedLines.push(chosen);
+        if (chatContextMem.usedLines.length > 35) chatContextMem.usedLines.shift();
+        return chosen;
+      }
+
+      // 캐릭터별 고유한 현실 말투
+      const CHARACTER_VOICE = {
+        marcus: {
+          greeting: ['어 왔냐ㅋㅋ 기다리다 안주 다 먹을 뻔', 'Yo 잘 왔어! 오늘 텐션 좀 좋아 보이는데?'],
+          work: ['아 진짜 한국 직장인들 대단하다... 나였으면 진작 도망갔음ㅋㅋ 오늘 다 잊고 마셔', '야 그 상사 진짜 선 넘었네; 내일 생각 말고 오늘 풀자'],
+          love: ['오 잠깐만, 그거 완전 그린라이트 아니야?ㅋㅋ', '에이 밀당하는 거면 그냥 패스해~ 좋은 사람 널렸어'],
+          food: ['야 여기 안주 미쳤어 진짜... 나 방어에 쌈 싸 먹는 거 방금 배움ㅋㅋ', '배고프면 일단 시켜! 남기면 내가 다 먹어줄게'],
+          casual: ['ㅋㅋㅋ 너 말하는 거 웃기다 진짜', '아 리얼? 난 완전 반대일 줄 알았는데 의외네', '맞아 나도 저번에 딱 그 생각했어ㅋㅋ']
+        },
+        camille: {
+          greeting: ['왔어? 여기 바람도 딱 좋고 야경 예뻐서 기다릴 만하더라', '어 안녕~ 오늘 좀 멋 부리고 왔네?'],
+          work: ['듣기만 해도 숨 막힌다... 프랑스는 퇴근하면 연락 절대 안 보는데 너무하네 진짜', '오늘만큼은 일 얘기 금지. 술맛 떨어지잖아~'],
+          love: ['솔직히 마음이 식었으면 붙잡아 봤자 피곤해. 네 감정이 제일 중요하지', '오 설레네~ 근데 너무 네 쪽에서만 맞추진 마'],
+          food: ['여기 김치수제비 국물 생각보다 되게 매력 있어. 묘하게 계속 끌리네', '난 좀 짭짤한 거 먹고 싶은데 계란말이 어때?'],
+          casual: ['응 그건 나도 인정. 괜히 눈치 볼 필요 없어', '헐 진짜? 그건 좀 너무했다 야', '너 생각보다 꽤 솔직한 편이네? 난 그런 거 좋아']
+        },
+        liam: {
+          greeting: ['어이 왔어! 오느라 고생했네, 앉자마자 바로 한 잔 마셔!', '반가워~ 오늘 날씨 딱 술 마시기 좋더라'],
+          work: ['에휴 고생 많았네 진짜... 주말에 바다라도 보러 가야 숨통 트이겠다', '야 그럴 땐 그냥 냅다 맛있는 거 먹고 자는 게 최고야'],
+          love: ['ㅋㅋㅋ 야 고민할 시간에 먼저 톡 한 번 보내봐 안 되면 마는 거지', '오 잘 어울릴 거 같은데? 진심으로 응원한다 브로!'],
+          food: ['안주 뭐 더 시킬 거면 나도 껴줘 나 방금 서핑하고 와서 배고파 죽겠음', '아 시원한 맥주 땡기네 소맥 한 잔 말아줄까?'],
+          casual: ['하하 그거 인정ㅋㅋㅋ 완전 내 스타일이야', '에이 설마~ 농담이지 그거?ㅋㅋ', '오 괜찮은데? 나도 그거 궁금했어']
+        },
+        yui: {
+          greeting: ['왔어요? 마침 안주 막 나오려고 했어요! 얼른 앉아요~', '어 안녕! 오늘 밤바다 진짜 예쁘지 않아요?'],
+          work: ['어머 진짜 힘들었겠다... 오늘 맛있는 거 많이 먹고 푹 쉬어야 해요', '저도 요즘 일이 많아서 기진맥진했는데 여기 오니까 좀 살 것 같아요'],
+          love: ['헐 대박... 그럼 다음 약속도 잡힌 거예요? 얘기 좀 해줘요 궁금해요!', '진심이 느껴지면 상대방도 분명 알 거예요~'],
+          food: ['저 아귀간 김밥 처음 먹어보는데 너무 맛있어요! 일본에서도 생각날 듯', '배고파요? 뭐든 시켜도 좋아요 다 맛있어 보여요!'],
+          casual: ['아 진짜요?ㅋㅋ 뭔가 되게 재밌네요!', '어 저도 그렇게 생각했어요! 통했네요 ㅎㅎ', '에이 거짓말~ 진짜예요?']
+        }
+      };
+
+      function buildNaturalFriendBanter(userText, aiSeats) {
+        const msg = userText.trim();
+        const lower = msg.toLowerCase();
+
+        // 이름 불린 친구 우선 선택
+        const mentioned = aiSeats.find(s => msg.includes(s.p.shortName));
+        const primary = mentioned || aiSeats[Math.floor(Math.random() * aiSeats.length)];
+        const others = aiSeats.filter(s => s.seat !== primary.seat);
+        const secondary = others.length && Math.random() < 0.42
+          ? others[Math.floor(Math.random() * others.length)]
+          : null;
+
+        const pName = primary.p.shortName;
+        const pVoice = CHARACTER_VOICE[primary.p.style];
+        let r1 = '';
+        let r2 = '';
+
+        // 1. 인사
+        if (/^(안녕|하이|ㅎㅇ|반가|왔어|안뇽|헬로|잘잤|오랜만)/.test(lower)) {
+          r1 = pVoice ? pickHumanLine(pVoice.greeting) : pickHumanLine([
+            `어 ${appState.myName} 왔냐ㅋㅋ 기다리다 목 빠질 뻔`,
+            `오 이제 왔네! 오늘 꽤 피곤해 보이는데 괜찮아?`,
+            `안녕~ 딱 맞춰 왔네 지금 술 막 따르려던 참이었음`
+          ]);
+          if (secondary) r2 = pickHumanLine([`야 오느라 고생했어 얼른 앉아`, `오늘 웬일로 빨리 왔네ㅋㅋ`]);
+        }
+        // 2. 직전 AI 말에 대한 짧은 맞장구/반문 ("왜?", "진짜?", "ㅇㅇ", "아니야", "그래서?")
+        else if (/^(왜|왜\?|진짜|진짜\?|ㄹㅇ|ㄹㅇ\?|헐|대박|어이없|ㅇㅇ|응|어|아니|아닌데|ㄴㄴ|그치|맞아|맞지|그래서|어떻게|설마)/.test(lower) && msg.length <= 8 && chatContextMem.lastAiStatement) {
+          r1 = pickHumanLine([
+            `아 진짜라니까ㅋㅋ 괜히 빈말하는 거 아님`,
+            `그냥 느낌이 딱 그렇잖아~ 너도 내심 알고 있으면서 뭘`,
+            `에이 왜 그렇게 봐ㅋㅋ 나름 진지하게 말한 건데`,
+            `아무튼 내 말이 맞다니까? 이따 보면 알아ㅋㅋ`,
+            `ㅋㅋㅋ 아니 표정이 딱 안 믿는 표정인데?`
+          ]);
+          if (secondary) r2 = pickHumanLine([`야 쟤 말 걸러 들어 ㅋㅋㅋ`, `아 근데 저건 ㄹㅇ임 나도 봤어`]);
+        }
+        // 3. 회사 / 학교 / 일 / 피곤 / 짜증
+        else if (/(회사|직장|상사|팀장|부장|야근|퇴근|출근|월요일|알바|과제|시험|취업|이직|퇴사|돈|월급|일하|피곤|힘들|지쳐|스트레스|짜증|열받|미치겠)/.test(lower)) {
+          r1 = pVoice ? pickHumanLine(pVoice.work) : pickHumanLine([
+            `아 진짜 나 그 얘기 듣자마자 체할 뻔ㅋㅋ 아직도 그런 데가 있냐`,
+            `에휴 고생했다 진짜... 오늘은 그냥 아무 생각 말고 마셔`,
+            `야 그럴 땐 진지하게 받아치면 너만 손해야, 적당히 한 귀로 흘려`,
+            `아니 요즘 다들 왜 이렇게 예민하대? 너 잘못 아니니까 신경 끄자`
+          ]);
+          if (secondary) r2 = pickHumanLine([
+            `야 넌 오늘 술값 덜 내도 돼 진짜 고생했네`,
+            `맞아 저런 거 일일이 다 맞추면 병난다니까`,
+            `에휴 다 먹고 살자고 하는 짓인데 적당히 하자 다들`
+          ]);
+        }
+        // 4. 연애 / 썸 / 연락 / 이별 / 외로움
+        else if (/(연애|썸|소개팅|남친|여친|전남친|전여친|읽씹|안읽씹|연락|카톡|고백|좋아하는|짝사랑|헤어졌|이별|솔로|외로|결혼)/.test(lower)) {
+          r1 = pVoice ? pickHumanLine(pVoice.love) : pickHumanLine([
+            `잠깐만, 읽씹이면 웬만하면 답 나온 거 아니냐... 냉정하게 생각해보자`,
+            `헐 그래서 결국 연락 왔어 안 왔어? 뒷얘기 빨리 풀어야지`,
+            `야 너 은근 눈 높잖아ㅋㅋ 조건 따지다 보면 끝도 없어`,
+            `에이 진심으로 괜찮은 사람이면 너도 티가 나게 되어 있어`
+          ]);
+          if (secondary) r2 = pickHumanLine([
+            `야 말 너무 세게 하지 마ㅋㅋ 상처받겠다`,
+            `근데 내 생각도 비슷함... 너무 혼자 의미 부여하지 마`,
+            `오 나도 궁금해 얼른 얘기해봐 ㅋㅋ`
+          ]);
+        }
+        // 5. 배고픔 / 다이어트 / 음식 / 술
+        else if (/(배고|먹고싶|맛있|다이어트|살쪄|살찐|배불|매워|안주|치킨|피자|떡볶이|라면|방어|마라탕|술|맥주|소주|소맥|취했|어지러|졸려|집가|막차|택시)/.test(lower)) {
+          if (/(다이어트|살쪄|살찐)/.test(lower)) {
+            r1 = pickHumanLine([
+              `야 밤에 포차 와서 다이어트 얘기 꺼내는 거 반칙이야ㅋㅋ`,
+              `오늘 먹은 건 0칼로리임, 바다 보면서 먹으면 다 소화돼`
+            ]);
+          } else if (/(취했|어지러|졸려|집가|막차|택시)/.test(lower)) {
+            r1 = pickHumanLine([
+              `야 너 눈 좀 풀린 거 같은데? 물 한 잔 마시고 숨 좀 돌려`,
+              `아직 갈 때 안 됐지? 좀만 더 앉아있다가 같이 택시 잡자`,
+              `졸리면 잠깐 바닷바람 쐬고 와! 여기 바람 시원해`
+            ]);
+          } else {
+            r1 = pVoice ? pickHumanLine(pVoice.food) : pickHumanLine([
+              `어 나도 방금 딱 그 생각했는데ㅋㅋ 메뉴판 한 번 열어볼까?`,
+              `안주 비면 괜히 술만 쓰니까 하나 더 시켜도 됨`,
+              `야 여기 은근 맛집이라 아무거나 시켜도 평타 이상이야`
+            ]);
+          }
+          if (secondary) r2 = pickHumanLine([`난 다 좋으니까 맛있는 걸로 가자!`, `물도 중간중간 마셔가면서 먹어~`]);
+        }
+        // 6. 상대방 안부 / 질문 ("뭐해", "어때", "너는", "잘 지내")
+        else if (/(뭐해|잘지내|요즘어때|너는|넌어때|심심|재미없|노잼)/.test(lower)) {
+          r1 = pickHumanLine([
+            `나야 맨날 똑같지 뭐~ 출근하고 집 가고. 이렇게 나오는 날이 유일하게 사람 사는 거 같음`,
+            `요즘 그냥 좀 무념무상으로 지내는 중ㅋㅋ 넌 요즘 별일 없어?`,
+            `심심하면 우리 내기라도 하나 할까? 진 사람 원샷하기 콜?`
+          ]);
+          if (secondary) r2 = pickHumanLine([`나도 똑같아ㅋㅋ 다들 바쁘게 살다 보니까 보기 힘드네`, `오 내기 좋지 나 무조건 이김`]);
+        }
+        // 7. 웃음 / 감탄사 / 짧은 리액션
+        else if (/^(ㅋ+|ㅎ+|ㅠ+|ㅜ+|아+|오+|와+|미친|개웃|레전드)/.test(lower) && msg.length <= 10) {
+          r1 = pickHumanLine([
+            `왜 혼자 그렇게 터졌어ㅋㅋㅋ 무슨 일인데`,
+            `웃음소리 봐라 기분 좋아 보이네 오늘`,
+            `아 진짜 웃기지ㅋㅋ 오늘 분위기 폼 미쳤다`,
+            `아니 갑자기 왜 한숨이야 무슨 일 있어?`
+          ]);
+        }
+        // 8. 일반 대화 (단어 복붙이나 상담원 질문 없이 자연스러운 사람 맞장구!)
+        else {
+          r1 = pVoice ? pickHumanLine(pVoice.casual) : pickHumanLine([
+            `오 난 또 뭐라고, 그 정도면 양호하지 뭐ㅋㅋ`,
+            `아 진짜? 의외네 난 네가 그런 거 별로 안 좋아할 줄 알았어`,
+            `그치, 막상 겪어보면 생각했던 거랑 완전 다를 때가 많더라`,
+            `ㅋㅋㅋ 아 말투 왜 이렇게 단호해 웃기네`,
+            `근데 솔직히 그 상황이면 누구라도 그렇게 했을 듯`,
+            `헐 진짜로? 난 주변에서 그런 얘기 한 번도 못 들어봤는데`,
+            `에이 너무 깊게 생각하지 마~ 어차피 시간 지나면 다 별거 아니더라`
+          ]);
+          if (secondary) {
+            r2 = pickHumanLine([
+              `야 내 말이 딱 그거야ㅋㅋ`,
+              `근데 넌 맨날 그렇게 대충 넘기더라 ㅋㅋ`,
+              `아무튼 오늘 잘 풀렸으면 됐지 뭐`,
+              `인정ㅋㅋㅋ 듣고 보니까 일리가 있네`
+            ]);
+          }
+        }
+
+        chatContextMem.lastSpeakerSeat = primary.seat;
+        chatContextMem.lastAiStatement = r1;
+
+        const result = [{ seat: primary.seat, name: pName, text: r1 }];
+        if (secondary && r2) {
+          result.push({ seat: secondary.seat, name: secondary.p.shortName, text: r2 });
+        }
+        return result;
+      }
+
+      // 7. V9.0 채팅 라우터 (기존 명령어 + 새 친구 부르기 + 리얼 대화 통합)
+      const _prevChatBeforeV9 = window.handleChatSubmit;
+      window.handleChatSubmit = function (e) {
+        if (e && e.preventDefault) e.preventDefault();
+        const input = document.getElementById('chatInput');
+        if (!input) return false;
+        const text = input.value.trim();
+        if (!text) return false;
+
+        const norm = text.replace(/\s+/g, '');
+
+        // (1) 글로벌 새 멤버 바로 자리로 부르기: "마커스 불러줘", "카미유 와줘", "리암 앉아" 등
+        if (/(불러|와줘|초대|앉혀|앉아|교체|바꿔)/.test(norm)) {
+          const targetChar = CHARACTER_STYLES.find(c => norm.includes(c.name));
+          if (targetChar) {
+            input.value = '';
+            appendLocalChat(appState.myName, text, 'me');
+            showSeatSpeechBubble('me', text);
+            const randomSeatIdx = Math.floor(Math.random() * 3);
+            window.swapSeatCharacter(randomSeatIdx, targetChar.id);
+            return false;
+          }
+        }
+
+        // (2) 편의점/화장실/파리3차/계산/메뉴/짠/소맥/안주/강퇴 같은 '행동 명령어'는 기존 V8.3/V7.0 핸들러가 처리
+        const isActionCommand =
+          appState.inConvenienceStore ||
+          appState.inRestroom ||
+          /(아이스크림|메로나|월드콘|편의점|헛개수|초코에몽|숙취해소).*(갈래|가자|갈까|사러|먹으러|다녀올|갔다올|가고싶|같이)/.test(norm) ||
+          /(강퇴|내보내|복구|다시불러|자리채워|화장실|쉬하러|쉬하고|볼일보고|손씻고|세수하고|3차|삼차|파리가|파리로|파리갈|프랑스가|프랑스로|에펠탑|1차가|광안리가|광안리로|포차로돌아|2차가|이차가|크리스마스포차|계산이요|사장님계산|영수증|메뉴판|차림표|안주주문|술주문|사장님서비스|소믈리에서비스|서비스줘|서비스주세요|소맥타|소맥말|황금소맥|소주짠|다같이짠|원샷|건배|안주먹|한입먹|냠냠)/.test(norm) ||
+          ['계산', '주문', '메뉴', '서비스', '소맥', '짠', '소주', '안주', '먹자'].includes(norm);
+
+        if (isActionCommand) {
+          return _prevChatBeforeV9(e);
+        }
+
+        // (3) 일반 대화는 기존 V7.0 AI 티 나는 답변을 건너뛰고 V9.0 진짜 사람 말투 엔진으로 처리!
+        input.value = '';
+        appendLocalChat(appState.myName, text, 'me');
+        if (!appState.inRestroom && !appState.inConvenienceStore) {
+          showSeatSpeechBubble('me', text);
+        }
+
+        sendMultiplayerEvent({ type: 'CHAT_MSG', sender: appState.myName, text, kind: 'other' });
+        renderAllVisuals();
+
+        if (!appState.aiChatEnabled) return false;
+
+        const aiSeats = getSeatedCompanions()
+          .map((p, idx) => (p && p.isAI ? { p, seat: idx + 1 } : null))
+          .filter(Boolean);
+        if (aiSeats.length === 0) return false;
+
+        chatContextMem.history.push({ speaker: appState.myName, text });
+        if (chatContextMem.history.length > 14) chatContextMem.history.shift();
+
+        const activeKey = (appState.geminiApiKey || '').trim();
+        if (activeKey) {
+          // Gemini API 키가 연결되어 있을 때도 AI 말투 금지! 실제 친구처럼 쓰도록 프롬프트 강화
+          (async () => {
+            try {
+              const seatDesc = aiSeats.map(s => {
+                const info = CHARACTER_STYLES.find(c => c.id === s.p.style);
+                return `- seat: ${s.seat}, name: "${s.p.shortName}", 캐릭터특징: ${info ? info.tag : '찐친'}`;
+              }).join('\n');
+              const transcript = chatContextMem.history.map(h => `${h.speaker}: ${h.text}`).join('\n');
+              const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(activeKey)}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  systemInstruction: {
+                    parts: [{
+                      text: `너는 지금 광안리 포차(또는 파리 루프탑)에서 술 마시는 실제 20~30대 친한 친구들 역할이다.
+절대 지켜야 할 규칙:
+1. "OO 얘기구나!", "그 마음 이해해", "좀 더 얘기해줘", "시간 가는 줄 몰라" 같은 AI 상담원 말투 절대 금지!
+2. 실제 카톡이나 술자리에서 친구끼리 쓰는 생생한 한국어 구어체/반말(유이는 가볍고 귀여운 존댓말/반말 믹스)로 짧고 솔직하게 1~2문장만 말할 것.
+3. 가끔 2명이 서로 딴지 걸거나 티키타카할 것.
+착석 멤버:\n${seatDesc}\n순수 JSON 배열만 출력: [{"seat": 숫자, "name": "이름", "text": "대사"}]`
+                    }]
+                  },
+                  contents: [{ role: 'user', parts: [{ text: transcript }] }],
+                  generationConfig: { temperature: 0.95, responseMimeType: 'application/json' }
+                })
+              });
+              if (res.ok) {
+                const data = await res.json();
+                const parsed = JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]');
+                if (Array.isArray(parsed) && parsed.length) {
+                  parsed.slice(0, 2).forEach((r, idx) => {
+                    setTimeout(() => {
+                      const sNum = r.seat || aiSeats[0].seat;
+                      const spName = r.name || aiSeats[0].p.shortName;
+                      showSeatSpeechBubble(sNum, r.text);
+                      appendLocalChat(spName, r.text, 'other');
+                      chatContextMem.history.push({ speaker: spName, text: r.text });
+                      chatContextMem.lastAiStatement = r.text;
+                    }, 380 + idx * 900);
+                  });
+                  return;
+                }
+              }
+            } catch (err) {}
+            const fallback = buildNaturalFriendBanter(text, aiSeats);
+            fallback.forEach((r, idx) => {
+              setTimeout(() => {
+                showSeatSpeechBubble(r.seat, r.text);
+                appendLocalChat(r.name, r.text, 'other');
+                chatContextMem.history.push({ speaker: r.name, text: r.text });
+              }, 420 + idx * 880);
+            });
+          })();
+        } else {
+          const replies = buildNaturalFriendBanter(text, aiSeats);
+          replies.forEach((r, idx) => {
+            setTimeout(() => {
+              showSeatSpeechBubble(r.seat, r.text);
+              appendLocalChat(r.name, r.text, 'other');
+              chatContextMem.history.push({ speaker: r.name, text: r.text });
+            }, 420 + idx * 880);
+          });
+        }
+        return false;
+      };
+
+      const chatFormEl = document.getElementById('chatForm');
+      if (chatFormEl) {
+        chatFormEl.onsubmit = function (ev) { return window.handleChatSubmit(ev); };
+      }
+
+      // 즉시 전체 화면 및 선택창 새로고침
+      if (typeof renderCharacterSelectorGrid === 'function') renderCharacterSelectorGrid();
+      if (typeof renderAllVisuals === 'function') renderAllVisuals();
+    })();
   </script>
 <!-- 카카오페이 후원 버튼 (심플 버전) -->
 <div class="donate-wrapper">
