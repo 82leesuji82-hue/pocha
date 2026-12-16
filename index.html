@@ -10715,6 +10715,477 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
       }
     })();
   </script>
+  <!-- ==================== 29. CINEMATIC 3D-PERSPECTIVE REAL PUB INTERIOR BACKDROP V10.1 ==================== -->
+  <script>
+    (function installRealPubBackdropV10_1() {
+      if (window.__POCHA_V101_BG__) return;
+      window.__POCHA_V101_BG__ = true;
+
+      const arenaEl = document.getElementById('pochaArena');
+      if (!arenaEl) return;
+
+      let layer = document.getElementById('pochaBackdropLayer');
+      if (!layer) {
+        layer = document.createElement('div');
+        layer.id = 'pochaBackdropLayer';
+        arenaEl.insertBefore(layer, arenaEl.firstChild);
+      }
+
+      layer.style.cssText = 'position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;';
+      layer.innerHTML = '<canvas id="pochaRealBgCanvas" style="width:100%;height:100%;display:block;"></canvas>';
+
+      const canvas = document.getElementById('pochaRealBgCanvas');
+      const ctx = canvas.getContext('2d');
+      const offscreen = document.createElement('canvas');
+      const octx = offscreen.getContext('2d');
+
+      let lastKey = '';
+      let logicalW = 800;
+      let logicalH = 560;
+      let roomGeom = null;
+
+      // 떠다니는 따뜻한 공기 입자 & 주방 김
+      const motes = Array.from({ length: 28 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        r: 0.8 + Math.random() * 1.8,
+        speed: 0.0005 + Math.random() * 0.0011,
+        phase: Math.random() * Math.PI * 2
+      }));
+
+      // 보케 helper (iOS Safari에서도 100% 작동하는 소프트 래디얼 블러)
+      function drawBokeh(c, x, y, r, colorRgb, alpha) {
+        const g = c.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, `rgba(${colorRgb}, ${alpha})`);
+        g.addColorStop(0.45, `rgba(${colorRgb}, ${(alpha * 0.55).toFixed(3)})`);
+        g.addColorStop(1, `rgba(${colorRgb}, 0)`);
+        c.fillStyle = g;
+        c.beginPath();
+        c.arc(x, y, r, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      // 원근감 있는 벽돌 텍스처 그리기
+      function drawPerspectiveBrickWall(c, x1, y1Top, y1Bot, x2, y2Top, y2Bot, baseHue, rows, cols) {
+        for (let r = 0; r < rows; r++) {
+          const rt0 = r / rows;
+          const rt1 = (r + 1) / rows;
+          for (let col = 0; col < cols; col++) {
+            const offset = (r % 2) * 0.5;
+            const ct0 = Math.max(0, (col + offset - 0.5) / cols);
+            const ct1 = Math.min(1, (col + offset + 0.5) / cols);
+            if (ct1 <= ct0) continue;
+
+            const lx0 = x1 + (x2 - x1) * ct0;
+            const lx1 = x1 + (x2 - x1) * ct1;
+            const yt0 = y1Top + (y2Top - y1Top) * ct0;
+            const yb0 = y1Bot + (y2Bot - y1Bot) * ct0;
+            const yt1 = y1Top + (y2Top - y1Top) * ct1;
+            const yb1 = y1Bot + (y2Bot - y1Bot) * ct1;
+
+            const py00 = yt0 + (yb0 - yt0) * rt0;
+            const py01 = yt0 + (yb0 - yt0) * rt1;
+            const py10 = yt1 + (yb1 - yt1) * rt0;
+            const py11 = yt1 + (yb1 - yt1) * rt1;
+
+            const seed = (r * 31 + col * 17) % 11;
+            const shade = baseHue === 'paris'
+              ? `rgb(${26 + seed}, ${20 + seed}, ${34 + seed})`
+              : `rgb(${32 + seed * 2}, ${18 + seed}, ${16 + Math.floor(seed * 0.7)})`;
+
+            c.fillStyle = shade;
+            c.beginPath();
+            c.moveTo(lx0, py00 + 0.8);
+            c.lineTo(lx1 - 0.8, py10 + 0.8);
+            c.lineTo(lx1 - 0.8, py11 - 0.8);
+            c.lineTo(lx0, py01 - 0.8);
+            c.closePath();
+            c.fill();
+          }
+        }
+      }
+
+      // 선반 위 리얼 병 실루엣 + 유리 하이라이트
+      function drawBacklitBottleRow(c, xStart, xEnd, shelfY, isParis) {
+        const count = Math.floor((xEnd - xStart) / 15);
+        for (let i = 0; i < count; i++) {
+          const bx = xStart + 6 + i * ((xEnd - xStart - 12) / Math.max(1, count));
+          const seed = (i * 23 + Math.floor(shelfY)) % 5;
+          const bh = 22 + seed * 3.5;
+          const bw = 7 + (seed % 3) * 1.5;
+
+          const bottleColor = isParis
+            ? (seed % 2 === 0 ? '#1f0d14' : '#2b1908')
+            : (seed === 0 ? '#0c4a32' : seed === 1 ? '#4a230b' : seed === 2 ? '#163828' : '#2a160c');
+
+          // 병 본체 & 목
+          c.fillStyle = bottleColor;
+          c.fillRect(bx, shelfY - bh + 7, bw, bh - 7);
+          c.fillRect(bx + bw * 0.28, shelfY - bh, bw * 0.44, 8);
+
+          // 유리병 테두리 반사광 (리얼리티 핵심)
+          c.fillStyle = 'rgba(255, 240, 210, 0.34)';
+          c.fillRect(bx + 1.2, shelfY - bh + 8, 1.3, bh - 10);
+
+          // 라벨
+          c.fillStyle = seed % 2 === 0 ? 'rgba(255, 248, 230, 0.78)' : 'rgba(251, 191, 36, 0.55)';
+          c.fillRect(bx + 1, shelfY - bh * 0.58, bw - 2, bh * 0.28);
+        }
+      }
+
+      function buildStaticRoomOffscreen() {
+        const w = Math.max(320, arenaEl.clientWidth);
+        const h = Math.max(380, arenaEl.clientHeight);
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const isParis = Boolean(appState.isParisMode);
+        const isXmas = Boolean(appState.isChristmasMode) && !isParis;
+
+        const key = `${w}x${h}_${isParis ? 'P' : isXmas ? 'X' : 'N'}`;
+        if (key === lastKey) return;
+        lastKey = key;
+
+        logicalW = w;
+        logicalH = h;
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        offscreen.width = Math.floor(w * dpr);
+        offscreen.height = Math.floor(h * dpr);
+        octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const cx = w * 0.5;
+        const bw = w * 0.60;
+        const bx1 = cx - bw * 0.5;
+        const bx2 = cx + bw * 0.5;
+        const by1 = h * 0.13;
+        const by2 = h * 0.62;
+        const sideFloorY = h * 0.84;
+
+        roomGeom = { cx, bx1, bx2, by1, by2, bw, bh: by2 - by1, isParis, isXmas };
+
+        // 1. 기본 암실 배경
+        octx.fillStyle = isParis ? '#0a0712' : '#090708';
+        octx.fillRect(0, 0, w, h);
+
+        // 2. 천장 (어두운 노출 천장 + 원근 나무 서까래/들보)
+        const ceilG = octx.createLinearGradient(0, 0, 0, by1);
+        ceilG.addColorStop(0, '#050406');
+        ceilG.addColorStop(1, isParis ? '#1b1426' : '#1b110d');
+        octx.fillStyle = ceilG;
+        octx.beginPath();
+        octx.moveTo(0, 0); octx.lineTo(w, 0); octx.lineTo(bx2, by1); octx.lineTo(bx1, by1);
+        octx.closePath();
+        octx.fill();
+
+        octx.strokeStyle = isParis ? 'rgba(180, 130, 60, 0.25)' : 'rgba(90, 48, 25, 0.45)';
+        octx.lineWidth = 3;
+        for (let i = 1; i <= 5; i++) {
+          const t = i / 6;
+          octx.beginPath();
+          octx.moveTo(w * t, 0);
+          octx.lineTo(bx1 + bw * t, by1);
+          octx.stroke();
+        }
+
+        // 3. 좌측 벽면 (입체 벽돌 + 밤거리/바다 보케가 비치는 유리창)
+        octx.fillStyle = '#0f0a0b';
+        octx.beginPath();
+        octx.moveTo(0, 0); octx.lineTo(bx1, by1); octx.lineTo(bx1, by2); octx.lineTo(0, sideFloorY);
+        octx.closePath();
+        octx.fill();
+        drawPerspectiveBrickWall(octx, 0, 0, sideFloorY, bx1, by1, by2, isParis ? 'paris' : 'pocha', 13, 6);
+
+        // 좌측 벽 창문 (밖의 흐릿한 도시·해변 야경 보케!)
+        const winL1 = w * 0.03, winL2 = bx1 * 0.82;
+        const wt1 = h * 0.17, wb1 = h * 0.56;
+        const wt2 = by1 + (by2 - by1) * 0.10, wb2 = by1 + (by2 - by1) * 0.72;
+        octx.save();
+        octx.beginPath();
+        octx.moveTo(winL1, wt1); octx.lineTo(winL2, wt2); octx.lineTo(winL2, wb2); octx.lineTo(winL1, wb1);
+        octx.closePath();
+        octx.clip();
+
+        const outNightG = octx.createLinearGradient(0, wt1, 0, wb1);
+        outNightG.addColorStop(0, '#04091a');
+        outNightG.addColorStop(0.65, '#0c1c3d');
+        outNightG.addColorStop(1, '#070b14');
+        octx.fillStyle = outNightG;
+        octx.fillRect(0, 0, bx1, h);
+
+        // 창밖 아웃포커싱 밤거리/바다 보케 빛망울
+        drawBokeh(octx, winL1 + (winL2 - winL1) * 0.25, (wt1 + wb1) * 0.45, 22, '255, 160, 70', 0.55);
+        drawBokeh(octx, winL1 + (winL2 - winL1) * 0.62, (wt1 + wb1) * 0.38, 16, '56, 189, 248', 0.50);
+        drawBokeh(octx, winL1 + (winL2 - winL1) * 0.44, (wt1 + wb1) * 0.62, 18, '244, 63, 94', 0.42);
+        drawBokeh(octx, winL1 + (winL2 - winL1) * 0.80, (wt1 + wb1) * 0.52, 14, '253, 224, 71', 0.52);
+
+        // 창틀 유리 반사광
+        octx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+        octx.beginPath();
+        octx.moveTo(winL1, wt1); octx.lineTo(winL1 + 28, wt1); octx.lineTo(winL1 + 6, wb1); octx.lineTo(winL1, wb1);
+        octx.fill();
+        octx.restore();
+
+        // 창틀 나무 프레임
+        octx.strokeStyle = isParis ? '#3f2e21' : '#24140d';
+        octx.lineWidth = 4;
+        octx.beginPath();
+        octx.moveTo(winL1, wt1); octx.lineTo(winL2, wt2); octx.lineTo(winL2, wb2); octx.lineTo(winL1, wb1);
+        octx.closePath();
+        octx.stroke();
+
+        // 4. 우측 벽면 (벽돌 + 실사풍 유리문 술 냉장고 쇼케이스)
+        octx.fillStyle = '#0f0a0b';
+        octx.beginPath();
+        octx.moveTo(bx2, by1); octx.lineTo(w, 0); octx.lineTo(w, sideFloorY); octx.lineTo(bx2, by2);
+        octx.closePath();
+        octx.fill();
+        drawPerspectiveBrickWall(octx, bx2, by1, by2, w, 0, sideFloorY, isParis ? 'paris' : 'pocha', 13, 6);
+
+        // 우측 유리 냉장고 (1,2차엔 소주/맥주 쿨러, 3차 파리엔 황금빛 와인셀러)
+        const frX1 = bx2 + (w - bx2) * 0.16;
+        const frX2 = w - (w - bx2) * 0.08;
+        const ft1 = by1 + (by2 - by1) * 0.16;
+        const fb1 = by1 + (by2 - by1) * 0.96;
+        const ft2 = h * 0.14;
+        const fb2 = sideFloorY * 0.94;
+
+        octx.save();
+        octx.beginPath();
+        octx.moveTo(frX1, ft1); octx.lineTo(frX2, ft2); octx.lineTo(frX2, fb2); octx.lineTo(frX1, fb1);
+        octx.closePath();
+        octx.clip();
+
+        const frGlow = octx.createLinearGradient(frX1, ft1, frX2, fb2);
+        if (isParis) {
+          frGlow.addColorStop(0, '#2e1b10');
+          frGlow.addColorStop(0.5, '#472814');
+          frGlow.addColorStop(1, '#1a0e08');
+        } else {
+          frGlow.addColorStop(0, '#104e5e');
+          frGlow.addColorStop(0.5, '#0b3545');
+          frGlow.addColorStop(1, '#071d29');
+        }
+        octx.fillStyle = frGlow;
+        octx.fillRect(bx2, 0, w - bx2, h);
+
+        // 냉장고 안 4단 선반 & 병 실루엣
+        for (let s = 1; s <= 4; s++) {
+          const st = s / 5;
+          const sy1 = ft1 + (fb1 - ft1) * st;
+          const sy2 = ft2 + (fb2 - ft2) * st;
+          octx.strokeStyle = isParis ? 'rgba(251, 191, 36, 0.5)' : 'rgba(165, 243, 252, 0.65)';
+          octx.lineWidth = 1.6;
+          octx.beginPath(); octx.moveTo(frX1, sy1); octx.lineTo(frX2, sy2); octx.stroke();
+
+          // 병들
+          const bCount = 6;
+          for (let b = 0; b < bCount; b++) {
+            const bt = (b + 0.4) / bCount;
+            const bbx = frX1 + (frX2 - frX1) * bt;
+            const bby = sy1 + (sy2 - sy1) * bt;
+            octx.fillStyle = isParis
+              ? '#1e0a12'
+              : (s <= 2 ? 'rgba(16, 185, 129, 0.85)' : 'rgba(217, 119, 6, 0.85)');
+            octx.fillRect(bbx - 3, bby - 18, 6.5, 17);
+            octx.fillStyle = 'rgba(255,255,255,0.4)';
+            octx.fillRect(bbx - 2, bby - 16, 1.5, 13);
+          }
+        }
+        // 유리 반사 대각선
+        octx.fillStyle = 'rgba(255, 255, 255, 0.11)';
+        octx.beginPath();
+        octx.moveTo(frX1 + 6, ft1); octx.lineTo(frX1 + 26, ft1); octx.lineTo(frX1 + 8, fb1); octx.lineTo(frX1, fb1);
+        octx.fill();
+        octx.restore();
+
+        octx.strokeStyle = '#1e293b';
+        octx.lineWidth = 4;
+        octx.beginPath();
+        octx.moveTo(frX1, ft1); octx.lineTo(frX2, ft2); octx.lineTo(frX2, fb2); octx.lineTo(frX1, fb1);
+        octx.closePath();
+        octx.stroke();
+
+        // 5. 뒷벽 (메인 백바 - 어두운 목재 + 백라이트 술 선반 + 바 카운터)
+        const backG = octx.createLinearGradient(0, by1, 0, by2);
+        backG.addColorStop(0, isParis ? '#1a1226' : '#1b110e');
+        backG.addColorStop(1, '#0d0909');
+        octx.fillStyle = backG;
+        octx.fillRect(bx1, by1, bw, by2 - by1);
+
+        // 뒷벽 세로 나무 루버(우드 슬랫) 질감
+        octx.strokeStyle = 'rgba(255, 190, 130, 0.05)';
+        octx.lineWidth = 1;
+        for (let x = bx1 + 8; x < bx2; x += 12) {
+          octx.beginPath(); octx.moveTo(x, by1); octx.lineTo(x, by2); octx.stroke();
+        }
+
+        // 뒷벽 2단 백라이트 술 선반 (웜 골드 LED 간접조명 + 병들)
+        const shelfX1 = bx1 + bw * 0.12;
+        const shelfX2 = bx2 - bw * 0.12;
+        const shelf1Y = by1 + (by2 - by1) * 0.44;
+        const shelf2Y = by1 + (by2 - by1) * 0.64;
+
+        [shelf1Y, shelf2Y].forEach(sy => {
+          const ledG = octx.createLinearGradient(0, sy - 24, 0, sy + 6);
+          ledG.addColorStop(0, 'rgba(255, 175, 70, 0)');
+          ledG.addColorStop(0.7, 'rgba(255, 175, 70, 0.28)');
+          ledG.addColorStop(1, 'rgba(255, 175, 70, 0)');
+          octx.fillStyle = ledG;
+          octx.fillRect(shelfX1, sy - 24, shelfX2 - shelfX1, 30);
+
+          octx.fillStyle = '#26140c';
+          octx.fillRect(shelfX1, sy, shelfX2 - shelfX1, 4.5);
+          octx.fillStyle = 'rgba(255, 220, 150, 0.72)';
+          octx.fillRect(shelfX1 + 2, sy + 4, shelfX2 - shelfX1 - 4, 1.5);
+
+          drawBacklitBottleRow(octx, shelfX1, shelfX2, sy, isParis);
+        });
+
+        // 바 카운터 하단 (어두운 원목 & 은은한 간접등)
+        const barTopY = by1 + (by2 - by1) * 0.78;
+        octx.fillStyle = '#24140d';
+        octx.fillRect(bx1, barTopY, bw, 8);
+        octx.fillStyle = '#120a08';
+        octx.fillRect(bx1, barTopY + 8, bw, by2 - barTopY - 8);
+        const barEdgeG = octx.createLinearGradient(0, barTopY + 7, 0, barTopY + 26);
+        barEdgeG.addColorStop(0, 'rgba(255, 165, 65, 0.38)');
+        barEdgeG.addColorStop(1, 'rgba(255, 165, 65, 0)');
+        octx.fillStyle = barEdgeG;
+        octx.fillRect(bx1 + 8, barTopY + 8, bw - 16, 18);
+
+        // 뒷벽에 걸린 리얼 네온사인 글로우
+        const neonText = isParis ? 'PARIS SALON' : '광안리 밤바다';
+        const neonY = by1 + (by2 - by1) * 0.21;
+        drawBokeh(octx, cx, neonY, 68, isParis ? '251, 191, 36' : '255, 65, 110', 0.26);
+        octx.save();
+        octx.font = `900 ${Math.max(13, Math.floor(bw * 0.045))}px Pretendard, sans-serif`;
+        octx.textAlign = 'center';
+        octx.textBaseline = 'middle';
+        octx.shadowColor = isParis ? '#fbbf24' : '#ff2e63';
+        octx.shadowBlur = 16;
+        octx.fillStyle = isParis ? '#fef08a' : '#fda4af';
+        octx.fillText(neonText, cx, neonY);
+        octx.shadowBlur = 0;
+        octx.fillStyle = '#ffffff';
+        octx.fillText(neonText, cx, neonY);
+        octx.restore();
+
+        // 천장 펜던트 램프 3개 & 바닥/바 위로 쏟아지는 따뜻한 원뿔형 조명
+        const lampXs = [bx1 + bw * 0.24, cx, bx1 + bw * 0.76];
+        lampXs.forEach(lx => {
+          const ly = by1 + 18;
+          octx.strokeStyle = '#09090b';
+          octx.lineWidth = 2;
+          octx.beginPath(); octx.moveTo(lx, 0); octx.lineTo(lx, ly); octx.stroke();
+
+          // 스포트라이트 빛기둥
+          const coneG = octx.createLinearGradient(lx, ly, lx, by2 + 60);
+          coneG.addColorStop(0, 'rgba(255, 195, 110, 0.22)');
+          coneG.addColorStop(0.55, 'rgba(255, 160, 70, 0.08)');
+          coneG.addColorStop(1, 'rgba(255, 140, 50, 0)');
+          octx.fillStyle = coneG;
+          octx.beginPath();
+          octx.moveTo(lx - 8, ly + 4);
+          octx.lineTo(lx + 8, ly + 4);
+          octx.lineTo(lx + 64, by2 + 60);
+          octx.lineTo(lx - 64, by2 + 60);
+          octx.closePath();
+          octx.fill();
+
+          // 갓 & 전구
+          octx.fillStyle = isParis ? '#92400e' : '#18181b';
+          octx.beginPath();
+          octx.moveTo(lx - 13, ly + 5); octx.lineTo(lx + 13, ly + 5);
+          octx.lineTo(lx + 6, ly - 6); octx.lineTo(lx - 6, ly - 6);
+          octx.closePath();
+          octx.fill();
+          drawBokeh(octx, lx, ly + 6, 15, '255, 220, 140', 0.85);
+        });
+
+        // 6. 어두운 원목 바닥 + 조명 반사광!
+        const floorG = octx.createLinearGradient(0, by2, 0, h);
+        floorG.addColorStop(0, '#0f0a0a');
+        floorG.addColorStop(0.45, '#171010');
+        floorG.addColorStop(1, '#080608');
+        octx.fillStyle = floorG;
+        octx.beginPath();
+        octx.moveTo(bx1, by2); octx.lineTo(bx2, by2);
+        octx.lineTo(w, sideFloorY); octx.lineTo(w, h); octx.lineTo(0, h); octx.lineTo(0, sideFloorY);
+        octx.closePath();
+        octx.fill();
+
+        // 원근 마룻바닥 선
+        octx.strokeStyle = 'rgba(0, 0, 0, 0.48)';
+        octx.lineWidth = 1.4;
+        for (let i = -4; i <= 10; i++) {
+          const t = i / 6;
+          octx.beginPath();
+          octx.moveTo(bx1 + bw * t, by2);
+          octx.lineTo(cx + (t - 0.5) * w * 2.1, h);
+          octx.stroke();
+        }
+
+        // 바닥에 비친 조명 반사광 (우측 냉장고 청록빛 + 중앙 네온/따뜻한 조명)
+        drawBokeh(octx, bx2 + (w - bx2) * 0.35, h * 0.78, 75, isParis ? '251, 191, 36' : '34, 211, 238', 0.16);
+        drawBokeh(octx, cx, h * 0.72, 110, isParis ? '245, 158, 11' : '255, 130, 80', 0.14);
+        drawBokeh(octx, bx1 * 0.55, h * 0.76, 65, '255, 150, 70', 0.12);
+
+        // 7. 외곽 비네팅 & 중앙 캐릭터 시인성 유지용 은은한 명암
+        const vig = octx.createRadialGradient(cx, h * 0.48, w * 0.22, cx, h * 0.5, w * 0.68);
+        vig.addColorStop(0, 'rgba(6, 8, 16, 0.26)');
+        vig.addColorStop(1, 'rgba(3, 5, 10, 0.68)');
+        octx.fillStyle = vig;
+        octx.fillRect(0, 0, w, h);
+      }
+
+      let animTick = 0;
+      function animateRealPubLoop() {
+        requestAnimationFrame(animateRealPubLoop);
+        buildStaticRoomOffscreen();
+        if (!roomGeom) return;
+
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(offscreen, 0, 0);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        animTick += 0.025;
+        const { cx, by1, by2 } = roomGeom;
+
+        // 1. 바 주방 쪽에서 피어오르는 미세한 따뜻한 김/공기 흐름
+        const pulse = 0.06 + 0.03 * Math.sin(animTick * 1.4);
+        drawBokeh(ctx, cx, by1 + (by2 - by1) * 0.21, 78, roomGeom.isParis ? '251, 191, 36' : '255, 70, 120', pulse);
+
+        // 2. 따뜻한 공기 먼지 / 불빛 입자 부유
+        motes.forEach(m => {
+          m.y -= m.speed;
+          if (m.y < 0.08) { m.y = 0.85; m.x = Math.random(); }
+          const mx = m.x * logicalW + Math.sin(animTick + m.phase) * 5;
+          const my = m.y * logicalH;
+          const a = 0.12 + 0.18 * Math.sin(animTick * 1.8 + m.phase);
+          if (a > 0.02) {
+            ctx.fillStyle = `rgba(255, 224, 160, ${a.toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(mx, my, m.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+      }
+
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(() => { lastKey = ''; }).observe(arenaEl);
+      }
+      window.addEventListener('resize', () => { lastKey = ''; });
+
+      const _prevRenderV101 = renderAllVisuals;
+      renderAllVisuals = function () {
+        _prevRenderV101();
+        lastKey = '';
+      };
+
+      buildStaticRoomOffscreen();
+      animateRealPubLoop();
+    })();
+  </script>
 <!-- 카카오페이 후원 버튼 (심플 버전) -->
 <div class="donate-wrapper">
   <a 
