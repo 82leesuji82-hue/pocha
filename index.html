@@ -9843,6 +9843,878 @@ document.addEventListener('pointerdown', () => {
       if (typeof renderAllVisuals === 'function') renderAllVisuals();
     })();
   </script>
+  <!-- ==================== 28. REALISTIC POCHA BACKDROP & CONTEXTUAL BILINGUAL CHAT V10.0 ==================== -->
+  <script>
+    (function installMasterUpgradeV10() {
+      if (window.__POCHA_V10_INSTALLED__) return;
+      window.__POCHA_V10_INSTALLED__ = true;
+
+      // 1. 술집 배경 레이어 전용 CSS (기존 캐릭터·테이블·오버레이 z-index 정돈)
+      const bgStyle = document.createElement('style');
+      bgStyle.textContent = `
+        #pochaArena { position: relative !important; }
+        #pochaBackdropLayer {
+          position: absolute;
+          inset: 0;
+          z-index: 1;
+          pointer-events: none;
+          overflow: hidden;
+        }
+        #pochaBackdropLayer svg {
+          width: 100%;
+          height: 100%;
+          display: block;
+          max-width: none !important;
+          max-height: none !important;
+        }
+        .pocha-bulb-row, .seats-top-grid, #silverRoundTable, .bottom-my-row {
+          position: relative;
+        }
+        .pocha-bulb-row { z-index: 10; }
+        .seats-top-grid { z-index: 12 !important; }
+        #silverRoundTable { z-index: 15 !important; }
+        .bottom-my-row { z-index: 22 !important; }
+      `;
+      document.head.appendChild(bgStyle);
+
+      // 2. 현실감 있는 포장마차 / 파리 루프탑 내부 배경 렌더러
+      const arenaEl = document.getElementById('pochaArena');
+      let backdropDiv = document.getElementById('pochaBackdropLayer');
+      if (arenaEl && !backdropDiv) {
+        backdropDiv = document.createElement('div');
+        backdropDiv.id = 'pochaBackdropLayer';
+        arenaEl.insertBefore(backdropDiv, arenaEl.firstChild);
+      }
+
+      function renderRealisticVenueBackdrop() {
+        if (!backdropDiv) return;
+        const isParis = Boolean(appState.isParisMode);
+        const isXmas = Boolean(appState.isChristmasMode) && !isParis;
+
+        if (isParis) {
+          // 3차 프랑스 파리 럭셔리 루프탑 와인살롱 배경
+          backdropDiv.innerHTML = `
+            <svg viewBox="0 0 900 640" preserveAspectRatio="xMidYMid slice">
+              <defs>
+                <radialGradient id="parisWarmGlow" cx="50%" cy="35%" r="60%">
+                  <stop offset="0%" stop-color="#4c2c61" stop-opacity="0.72"/>
+                  <stop offset="55%" stop-color="#1e132d" stop-opacity="0.92"/>
+                  <stop offset="100%" stop-color="#090512" stop-opacity="1"/>
+                </radialGradient>
+                <linearGradient id="wineRackBg" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#2a1810"/>
+                  <stop offset="100%" stop-color="#120906"/>
+                </linearGradient>
+              </defs>
+              <rect width="900" height="640" fill="url(#parisWarmGlow)"/>
+
+              <!-- 대리석 기둥 좌/우 -->
+              <rect x="0" y="0" width="76" height="640" fill="#1a1426" opacity="0.9"/>
+              <rect x="824" y="0" width="76" height="640" fill="#1a1426" opacity="0.9"/>
+              <line x1="76" y1="0" x2="76" y2="640" stroke="#d97706" stroke-width="2" opacity="0.45"/>
+              <line x1="824" y1="0" x2="824" y2="640" stroke="#d97706" stroke-width="2" opacity="0.45"/>
+
+              <!-- 벽부등(골드 월 램프) 빛 -->
+              <circle cx="115" cy="175" r="56" fill="#fbbf24" opacity="0.14"/>
+              <rect x="108" y="160" width="14" height="24" rx="4" fill="#fef3c7" opacity="0.88"/>
+              <circle cx="785" cy="175" r="56" fill="#fbbf24" opacity="0.14"/>
+              <rect x="778" y="160" width="14" height="24" rx="4" fill="#fef3c7" opacity="0.88"/>
+
+              <!-- 좌측 와인 셀러 캐비닛 -->
+              <g opacity="0.85">
+                <rect x="86" y="230" width="142" height="245" rx="8" fill="url(#wineRackBg)" stroke="#d97706" stroke-width="2"/>
+                <text x="157" y="252" text-anchor="middle" font-size="11" font-weight="900" fill="#fde68a">GRAND CRU CAVE</text>
+                <line x1="94" y1="305" x2="220" y2="305" stroke="#b45309" stroke-width="2"/>
+                <line x1="94" y1="365" x2="220" y2="365" stroke="#b45309" stroke-width="2"/>
+                <line x1="94" y1="425" x2="220" y2="425" stroke="#b45309" stroke-width="2"/>
+                <!-- 와인병들 -->
+                <g fill="#1c0d14" stroke="#9f1239" stroke-width="0.9">
+                  <rect x="104" y="268" width="12" height="36" rx="3"/><rect x="124" y="268" width="12" height="36" rx="3"/>
+                  <rect x="144" y="268" width="12" height="36" rx="3"/><rect x="164" y="268" width="12" height="36" rx="3"/>
+                  <rect x="184" y="268" width="12" height="36" rx="3"/>
+                  <rect x="108" y="328" width="12" height="36" rx="3"/><rect x="130" y="328" width="12" height="36" rx="3"/>
+                  <rect x="152" y="328" width="12" height="36" rx="3"/><rect x="174" y="328" width="12" height="36" rx="3"/>
+                </g>
+              </g>
+
+              <!-- 우측 파리 살롱 아치형 창 & 촛대 바 -->
+              <g opacity="0.82">
+                <path d="M 678,470 L 678,280 Q 748,220 818,280 L 818,470 Z" fill="#120c22" stroke="#d97706" stroke-width="2.5"/>
+                <line x1="748" y1="248" x2="748" y2="470" stroke="#b45309" stroke-width="1.5" opacity="0.5"/>
+                <line x1="678" y1="355" x2="818" y2="355" stroke="#b45309" stroke-width="1.5" opacity="0.5"/>
+                <circle cx="715" cy="295" r="2" fill="#fde047"/><circle cx="780" cy="310" r="2" fill="#fff"/>
+                <rect x="665" y="468" width="166" height="22" rx="4" fill="#2e1d16" stroke="#d97706" stroke-width="1.5"/>
+              </g>
+
+              <!-- 파리 루프탑 헤링본 바닥 -->
+              <rect x="0" y="500" width="900" height="140" fill="#140d1d" opacity="0.9"/>
+              <line x1="0" y1="500" x2="900" y2="500" stroke="#fbbf24" stroke-width="1.5" opacity="0.35"/>
+              <radialGradient id="centerContrastP" cx="50%" cy="52%" r="48%">
+                <stop offset="0%" stop-color="#090512" stop-opacity="0.55"/>
+                <stop offset="100%" stop-color="#090512" stop-opacity="0"/>
+              </radialGradient>
+              <rect width="900" height="640" fill="url(#centerContrastP)"/>
+            </svg>
+          `;
+          return;
+        }
+
+        // 1차 / 2차 현실적인 광안리 포장마차 내부 배경
+        backdropDiv.innerHTML = `
+          <svg viewBox="0 0 900 640" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="pochaTentLeft" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#c2410c" stop-opacity="0.72"/>
+                <stop offset="65%" stop-color="#7c2d12" stop-opacity="0.45"/>
+                <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
+              </linearGradient>
+              <linearGradient id="pochaTentRight" x1="1" y1="0" x2="0" y2="0">
+                <stop offset="0%" stop-color="#c2410c" stop-opacity="0.72"/>
+                <stop offset="65%" stop-color="#7c2d12" stop-opacity="0.45"/>
+                <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
+              </linearGradient>
+              <linearGradient id="pochaTopCanopy" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ea580c" stop-opacity="0.55"/>
+                <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
+              </linearGradient>
+              <linearGradient id="fridgeCoolGlow" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#bae6fd" stop-opacity="0.35"/>
+                <stop offset="100%" stop-color="#0284c7" stop-opacity="0.12"/>
+              </linearGradient>
+            </defs>
+
+            <!-- 전체 밤바다 포차 깊이감 배경 -->
+            <rect width="900" height="640" fill="#09101f"/>
+
+            <!-- 상단 & 좌우 주황색 포장마차 천막 드레이프 -->
+            <path d="M 0,0 L 900,0 L 900,72 Q 675,98 450,74 Q 225,98 0,72 Z" fill="url(#pochaTopCanopy)"/>
+            <rect x="0" y="0" width="195" height="560" fill="url(#pochaTentLeft)"/>
+            <rect x="705" y="0" width="195" height="560" fill="url(#pochaTentRight)"/>
+
+            <!-- 천막 주름선 & 스테인리스 폴대 -->
+            <line x1="52" y1="0" x2="52" y2="600" stroke="#94a3b8" stroke-width="5" opacity="0.38"/>
+            <line x1="848" y1="0" x2="848" y2="600" stroke="#94a3b8" stroke-width="5" opacity="0.38"/>
+            <path d="M 18,45 Q 35,280 22,520 M 110,60 Q 124,290 112,510" fill="none" stroke="#fdba74" stroke-width="1.5" opacity="0.16"/>
+            <path d="M 882,45 Q 865,280 878,520 M 790,60 Q 776,290 788,510" fill="none" stroke="#fdba74" stroke-width="1.5" opacity="0.16"/>
+
+            <!-- [좌측 벽] 포차 네온사인 + 레트로 나무 메뉴판 + 술 냉장고 쇼케이스 -->
+            <g opacity="0.88">
+              <!-- 네온사인 -->
+              <rect x="64" y="135" width="142" height="36" rx="8" fill="rgba(15,23,42,0.85)" stroke="#fb7185" stroke-width="2"/>
+              <text x="135" y="158" text-anchor="middle" font-size="13" font-weight="900" fill="#fda4af">광안리 밤바다 포차</text>
+
+              <!-- 나무 메뉴판 -->
+              <rect x="64" y="182" width="128" height="122" rx="6" fill="#451a03" stroke="#b45309" stroke-width="2"/>
+              <text x="128" y="202" text-anchor="middle" font-size="11" font-weight="900" fill="#fde68a">★ 오늘의 포차 차림 ★</text>
+              <line x1="74" y1="210" x2="182" y2="210" stroke="#d97706" stroke-width="1" opacity="0.6"/>
+              <text x="76" y="228" font-size="10" font-weight="800" fill="#fef3c7">• 제철 대방어회  38,000</text>
+              <text x="76" y="246" font-size="10" font-weight="800" fill="#fef3c7">• 김치수제비전골 15,000</text>
+              <text x="76" y="264" font-size="10" font-weight="800" fill="#fef3c7">• 아귀간소금김밥 18,000</text>
+              <text x="76" y="282" font-size="10" font-weight="800" fill="#6ee7b7">• 참이슬 / 테라   5,000</text>
+
+              <!-- 술 냉장고 쇼케이스 -->
+              <rect x="64" y="318" width="112" height="186" rx="7" fill="#0f172a" stroke="#64748b" stroke-width="2.5"/>
+              <rect x="70" y="324" width="100" height="16" rx="3" fill="#059669"/>
+              <text x="120" y="335" text-anchor="middle" font-size="9" font-weight="900" fill="#ecfdf5">FRESH SOJU · BEER</text>
+              <rect x="72" y="344" width="96" height="150" rx="3" fill="url(#fridgeCoolGlow)"/>
+              <!-- 냉장고 안 초록 소주병 & 갈색 맥주병 실루엣 -->
+              <g fill="#10b981" opacity="0.72">
+                <rect x="80" y="362" width="10" height="24" rx="2"/><rect x="96" y="362" width="10" height="24" rx="2"/>
+                <rect x="112" y="362" width="10" height="24" rx="2"/><rect x="128" y="362" width="10" height="24" rx="2"/>
+                <rect x="144" y="362" width="10" height="24" rx="2"/>
+              </g>
+              <line x1="74" y1="388" x2="166" y2="388" stroke="#94a3b8" stroke-width="2"/>
+              <g fill="#d97706" opacity="0.75">
+                <rect x="82" y="408" width="11" height="28" rx="2"/><rect x="100" y="408" width="11" height="28" rx="2"/>
+                <rect x="118" y="408" width="11" height="28" rx="2"/><rect x="136" y="408" width="11" height="28" rx="2"/>
+              </g>
+              <line x1="74" y1="438" x2="166" y2="438" stroke="#94a3b8" stroke-width="2"/>
+            </g>
+
+            <!-- [우측 벽] 포차 포장마차 주방 배식구 & 오뎅·수제비 찜통 + 소주 궤짝 -->
+            <g opacity="0.86">
+              <!-- 포차 주방 배식창 -->
+              <rect x="718" y="160" width="136" height="145" rx="8" fill="#1e293b" stroke="#fbbf24" stroke-width="2"/>
+              <rect x="718" y="160" width="136" height="24" rx="5" fill="#991b1b"/>
+              <text x="786" y="176" text-anchor="middle" font-size="10.5" font-weight="900" fill="#fef08a">🔥 즉석 포차 주방</text>
+              <!-- 김이 나는 어묵/전골 냄비 & 붉은 앞치마 선반 -->
+              <ellipse cx="786" cy="276" rx="46" ry="11" fill="#475569" stroke="#cbd5e1" stroke-width="1.5"/>
+              <rect x="746" y="254" width="80" height="22" rx="4" fill="#94a3b8"/>
+              <path d="M 766,245 Q 760,226 768,212 M 790,242 Q 796,222 788,208 M 808,246 Q 804,228 812,216" fill="none" stroke="#ffffff" stroke-width="2.5" opacity="0.38" stroke-linecap="round"/>
+
+              <!-- 쌓여 있는 초록 소주 궤짝 박스 -->
+              <rect x="742" y="430" width="92" height="44" rx="4" fill="#065f46" stroke="#34d399" stroke-width="1.5"/>
+              <rect x="748" y="388" width="82" height="42" rx="4" fill="#047857" stroke="#6ee7b7" stroke-width="1.5"/>
+              <text x="788" y="456" text-anchor="middle" font-size="10" font-weight="900" fill="#a7f3d0">참이슬</text>
+              <text x="788" y="413" text-anchor="middle" font-size="9.5" font-weight="900" fill="#ecfdf5">CHAMISUL</text>
+            </g>
+
+            <!-- 바닥 나무 데크 & 야간 포장마차 불빛 반영 -->
+            <rect x="0" y="512" width="900" height="128" fill="#080d1a"/>
+            <line x1="0" y1="512" x2="900" y2="512" stroke="#f59e0b" stroke-width="1.5" opacity="0.32"/>
+            <g stroke="#1e293b" stroke-width="1.5" opacity="0.65">
+              <line x1="0" y1="540" x2="900" y2="540"/><line x1="0" y1="572" x2="900" y2="572"/><line x1="0" y1="606" x2="900" y2="606"/>
+            </g>
+
+            ${isXmas ? `
+              <!-- 크리스마스 2차 모드 반짝이 전구 줄 -->
+              <path d="M 60,120 Q 450,155 840,120" fill="none" stroke="#16a34a" stroke-width="3" opacity="0.7"/>
+              <circle cx="140" cy="130" r="4" fill="#f43f5e"/><circle cx="240" cy="136" r="4" fill="#fde047"/>
+              <circle cx="660" cy="136" r="4" fill="#4ade80"/><circle cx="760" cy="130" r="4" fill="#f43f5e"/>
+            ` : ''}
+
+            <!-- 중앙 캐릭터와 테이블이 또렷이 보이도록 부드러운 중앙 대비 비네팅 -->
+            <radialGradient id="centerSpotlight" cx="50%" cy="50%" r="45%">
+              <stop offset="0%" stop-color="#0a1122" stop-opacity="0.62"/>
+              <stop offset="100%" stop-color="#0a1122" stop-opacity="0"/>
+            </radialGradient>
+            <rect width="900" height="640" fill="url(#centerSpotlight)"/>
+          </svg>
+        `;
+      }
+
+      const _prevRenderVisualsV10 = renderAllVisuals;
+      renderAllVisuals = function () {
+        _prevRenderVisualsV10();
+        renderRealisticVenueBackdrop();
+      };
+      renderRealisticVenueBackdrop();
+
+      // ==================== 3. 동문서답 없는 상황별 한국어 + 영어 대화 엔진 ====================
+      const convMemory = {
+        history: [],
+        lastTopic: '',
+        lastAiMsg: '',
+        usedReplySet: new Set()
+      };
+
+      function pickFresh(arr) {
+        const fresh = arr.filter(x => !convMemory.usedReplySet.has(x));
+        const pool = fresh.length ? fresh : arr;
+        const picked = pool[Math.floor(Math.random() * pool.length)];
+        convMemory.usedReplySet.add(picked);
+        if (convMemory.usedReplySet.size > 60) convMemory.usedReplySet.clear();
+        return picked;
+      }
+
+      function isEnglishInput(str) {
+        const hasKorean = /[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(str);
+        const hasEnglish = /[a-zA-Z]/.test(str);
+        return !hasKorean && hasEnglish;
+      }
+
+      // 캐릭터별 고유 출신/성격 정보 (질문 시 실제 설정에 맞게 대답)
+      const CHAR_BIOS = {
+        jisu:    { originKR: '서울 성수동 살다가 부산 놀러 왔어', originEN: 'Seoul, just visiting Busan for the night!', age: '25', mbti: 'ENFJ', tolerance: '소주 1병 반 정도? 기분 좋으면 더 마심!' },
+        seoyeon: { originKR: '서울 강남쪽 살면서 가끔 광안리 놀러 와', originEN: 'Seoul! I love coming down to Gwangalli beach.', age: '25', mbti: 'ENFP', tolerance: '한 병 딱 기분 좋게 취하는 정도?' },
+        hayoon:  { originKR: '난 부산 서면 쪽 살아! 여기 금방이야', originEN: 'right here in Busan!', age: '23', mbti: 'ESFP', tolerance: '맥주는 엄청 잘 마시는데 소주는 한 병 컷!' },
+        dohyun:  { originKR: '부산 토박이지, 광안리에서 10분 거리 살아', originEN: 'Busan! Born and raised near the beach.', age: '26', mbti: 'ISTP', tolerance: '두 병까진 멀쩡한 편임 ㅋㅋ' },
+        junwoo:  { originKR: '대구에서 올라왔다가 지금은 부산에서 일해', originEN: 'Daegu originally, working in Busan now.', age: '25', mbti: 'ISFJ', tolerance: '한 병 마시면 얼굴 빨개지는데 끝까지 버팀!' },
+        minjae:  { originKR: '서울 한남동 쪽 살다가 촬영 때문에 부산 왔어', originEN: 'Seoul, came down to Busan for a shoot.', age: '27', mbti: 'INTJ', tolerance: '술 잘 안 취하는 편이야, 안주 빨 세움' },
+        marcus:  { originKR: '원래 미국 뉴욕 살다가 요즘 한국에 머물고 있어!', originEN: 'New York City! Been staying in Korea lately and loving it.', age: '27', mbti: 'ENTP', tolerance: '소맥으로 달리면 세 병도 쌉가능이지 ㅋㅋ' },
+        camille: { originKR: '프랑스 파리 마레지구 살다가 서울 여행 중이야!', originEN: 'Paris, France! Traveling around Korea right now.', age: '26', mbti: 'INFJ', tolerance: '와인 한 병은 혼자 거뜬히 마셔~' },
+        liam:    { originKR: '호주 시드니 본다이 비치 근처에서 왔어!', originEN: 'Sydney, Australia! Right near Bondi Beach.', age: '26', mbti: 'ESTP', tolerance: '맥주라면 하루 종일도 마실 수 있지 브로!' },
+        yui:     { originKR: '일본 도쿄 시부야 쪽 살다가 부산 여행 왔어요!', originEN: 'Tokyo, Japan! Visiting Busan for the weekend.', age: '24', mbti: 'INFP', tolerance: '저는 호로요이나 소맥 달달한 게 좋아요 ㅎㅎ' }
+      };
+
+      // (A) 완벽한 영어 대화 엔진
+      function generateContextualEnglishReply(rawText, aiSeats) {
+        const msg = rawText.trim();
+        const lower = msg.toLowerCase();
+        const mentioned = aiSeats.find(s => lower.includes(s.p.style) || lower.includes((s.p.shortName || '').toLowerCase()));
+        const primary = mentioned || aiSeats[Math.floor(Math.random() * aiSeats.length)];
+        const others = aiSeats.filter(s => s.seat !== primary.seat);
+        const secondary = others.length && Math.random() < 0.4 ? others[Math.floor(Math.random() * others.length)] : null;
+        const bio = CHAR_BIOS[primary.p.style] || CHAR_BIOS.dohyun;
+
+        let r1 = '';
+        let r2 = '';
+        let topic = 'general';
+
+        if (/^(hi|hello|hey|yo|sup|good evening|morning|howdy)/.test(lower)) {
+          topic = 'greeting';
+          r1 = pickFresh([
+            `Hey ${appState.myName}! Glad you made it, pull up a chair!`,
+            `What's up! We were just about to pour the first round—perfect timing!`
+          ]);
+          if (secondary) r2 = pickFresh([`Yeah, grab a glass and dig into the food!`, `Hey! How's your night going so far?`]);
+        } else if (/(how are you|how's it going|what's up|what are you doing|wyd|hbu)/.test(lower)) {
+          topic = 'checkin';
+          r1 = pickFresh([
+            `Honestly doing great right now—cool ocean breeze, good drinks, and awesome company. How about you?`,
+            `Pretty chill! Just enjoying the Gwangalli night view. How was your day?`
+          ]);
+        } else if (/(where are you from|where do you live|from\?|nationality)/.test(lower)) {
+          topic = 'origin';
+          r1 = `I'm from ${bio.originEN}`;
+          if (secondary) {
+            const bio2 = CHAR_BIOS[secondary.p.style] || CHAR_BIOS.seoyeon;
+            r2 = `And I'm from ${bio2.originEN}`;
+          }
+        } else if (/(how old|your age|age\?)/.test(lower)) {
+          topic = 'age';
+          r1 = `I'm ${bio.age}! What about you?`;
+        } else if (/(your name|who are you)/.test(lower)) {
+          topic = 'name';
+          r1 = `I'm ${primary.p.shortName}! Haha, did the soju already kick in?`;
+        } else if (/(what time|time is it|current time)/.test(lower)) {
+          topic = 'time';
+          const tStr = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+          r1 = `It's ${tStr} right now! Still plenty of time to hang out.`;
+        } else if (/(weather|cold|freezing|hot|rain|snow|wind|sky|moon|stars)/.test(lower)) {
+          topic = 'weather';
+          r1 = lower.includes('cold') || lower.includes('freezing')
+            ? `Right? That sea breeze is chilly tonight—grab some hot soup to warm up!`
+            : `Look at that night sky over the water though, the weather actually makes this pocha vibe feel amazing.`;
+        } else if (/(tired|exhausted|hard day|stress|work|boss|job|school|exam|homework|busy|sad|depressed|bad day)/.test(lower)) {
+          topic = 'stress';
+          r1 = pickFresh([
+            `Ugh, that sounds rough. Forget work and stress for tonight—you deserve a break and a cold drink.`,
+            `Sorry you had to deal with that today. Seriously, let's just chill and vent it out.`
+          ]);
+          if (secondary) r2 = `For real, first drink's for shaking off a bad day. Cheers to surviving!`;
+        } else if (/(happy|excited|great day|awesome|amazing|fun|love this|good mood)/.test(lower)) {
+          topic = 'happy';
+          r1 = pickFresh([
+            `Love that energy!! Wait, did something awesome happen today or is it just the night view?`,
+            `Same here, tonight's vibe is honestly unbeatable!`
+          ]);
+        } else if (/(hungry|eat|food|delicious|yummy|tasty|diet|dinner|snack|sashimi|ramen|ice cream)/.test(lower)) {
+          topic = 'food';
+          r1 = pickFresh([
+            `If you're hungry, definitely grab some yellowtail sashimi or hot kimchi sujebi right there on the table!`,
+            `Honestly the food here hits different at night. Should we order something else from the menu?`
+          ]);
+        } else if (/(drink|drunk|tipsy|soju|beer|wine|hangover|water)/.test(lower)) {
+          topic = 'drink';
+          r1 = pickFresh([
+            `Careful not to go too fast if you're getting tipsy—drink some cold water in between!`,
+            `Nothing beats an ice-cold drink by the ocean, right?`
+          ]);
+        } else if (/(crush|dating|love|girlfriend|boyfriend|ex|single|breakup|date)/.test(lower)) {
+          topic = 'love';
+          r1 = pickFresh([
+            `Ooh dating talk?! Wait, are you seeing someone right now or just thinking about it?`,
+            `Honestly, relationships are complicated—just go with whoever makes you feel genuinely happy.`
+          ]);
+        } else if (/(music|song|playlist|movie|netflix|drama|game)/.test(lower)) {
+          topic = 'media';
+          r1 = pickFresh([
+            `Oh nice, what kind of music or shows are you into lately? I'm always looking for recommendations!`,
+            `Good taste! We should swap playlists later.`
+          ]);
+        } else if (/(pretty|handsome|cute|cool|outfit|hair|look good|style)/.test(lower)) {
+          topic = 'compliment';
+          r1 = pickFresh([
+            `Haha thank you!! I actually put some effort into this outfit tonight, glad you noticed!`,
+            `Whoa, thanks! You're looking pretty sharp yourself tonight.`
+          ]);
+        } else if (/(travel|trip|busan|korea|paris|tokyo|sydney|new york|vacation)/.test(lower)) {
+          topic = 'travel';
+          r1 = pickFresh([
+            `Traveling is the best way to reset! Where's the next place on your bucket list?`,
+            `Honestly Busan at night has such a unique charm compared to anywhere else.`
+          ]);
+        } else if (/^(why|really|what|seriously|no way|true|right\?|huh)\??$/.test(lower)) {
+          r1 = convMemory.lastAiMsg
+            ? `Yeah, for real! I just meant it genuinely—do you feel differently about it?`
+            : `Haha yeah! Wait, why do you ask?`;
+        } else if (msg.includes('?')) {
+          r1 = pickFresh([
+            `Hmm, honestly I think it depends on the mood, but I'm totally down if you are! What do you think?`,
+            `Good question—I'd say go for it! Why are you thinking about that right now?`
+          ]);
+        } else {
+          r1 = pickFresh([
+            `Oh really? Tell me more about that—how did it go?`,
+            `Haha I totally get what you mean! Wait, has that been on your mind lately?`,
+            `True, I feel the same way honestly.`
+          ]);
+          if (secondary) r2 = `Yeah, I agree with ${primary.p.shortName} on that one.`;
+        }
+
+        convMemory.lastTopic = topic;
+        convMemory.lastAiMsg = r1;
+        const out = [{ seat: primary.seat, name: primary.p.shortName, text: r1 }];
+        if (secondary && r2) out.push({ seat: secondary.seat, name: secondary.p.shortName, text: r2 });
+        return out;
+      }
+
+      // (B) 정교한 한국어 상황/의도 분석 대화 엔진 (동문서답 원천 차단!)
+      function generateContextualKoreanReply(rawText, aiSeats) {
+        const msg = rawText.trim();
+        const lower = msg.toLowerCase();
+        const norm = lower.replace(/\s+/g, '');
+
+        const mentioned = aiSeats.find(s => msg.includes(s.p.shortName));
+        const primary = mentioned || aiSeats[Math.floor(Math.random() * aiSeats.length)];
+        const others = aiSeats.filter(s => s.seat !== primary.seat);
+        const secondary = others.length && Math.random() < 0.4 ? others[Math.floor(Math.random() * others.length)] : null;
+        const bio = CHAR_BIOS[primary.p.style] || CHAR_BIOS.dohyun;
+
+        let r1 = '';
+        let r2 = '';
+        let topic = '';
+
+        // 1. 시간 / 날짜 질문
+        if (/(몇시|몇시야|시간몇|지금몇시)/.test(norm)) {
+          topic = 'time';
+          const timeStr = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+          r1 = `지금 딱 ${timeStr}이야! 아직 시간 넉넉하니까 천천히 마시자~`;
+        } else if (/(며칠|무슨요일|날짜)/.test(norm)) {
+          topic = 'date';
+          const dateStr = new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' });
+          r1 = `오늘은 ${dateStr}이지! 시간 참 빠르다 그치?`;
+        }
+        // 2. 캐릭터 본인에 대한 질문 (나이, 사는곳, 이름, MBTI, 주량, 취미)
+        else if (/(몇살|나이가|나이몇|동갑)/.test(norm)) {
+          topic = 'ask_age';
+          r1 = `나는 ${bio.age}살! 우리 다 또래니까 편하게 말 놓고 놀자ㅋㅋ 너는 몇 살이야?`;
+        } else if (/(어디살|어디서왔|고향|어느나라|사는곳)/.test(norm)) {
+          topic = 'ask_origin';
+          r1 = `나는 ${bio.originKR}!`;
+          if (secondary) {
+            const b2 = CHAR_BIOS[secondary.p.style] || CHAR_BIOS.seoyeon;
+            r2 = `참고로 난 ${b2.originKR} ㅎㅎ`;
+          }
+        } else if (/(이름이뭐|이름뭐|누구야|누구세요)/.test(norm)) {
+          topic = 'ask_name';
+          r1 = `나 ${primary.p.shortName}잖아ㅋㅋ 벌써 취해서 이름 까먹은 거 아니지?!`;
+        } else if (/(mbti|엠비티아이|성격이|성격어)/.test(norm)) {
+          topic = 'ask_mbti';
+          r1 = `나 ${bio.mbti}야! 딱 이런 시끌벅적한 분위기 좋아하지ㅋㅋ 넌 MBTI 뭐야?`;
+        } else if (/(주량|술잘마셔|몇병)/.test(norm)) {
+          topic = 'ask_tolerance';
+          r1 = `내 주량은 ${bio.tolerance} 너는 얼마나 마셔?`;
+        } else if (/(한국어잘하|한국말잘|영어할줄|영어돼)/.test(norm)) {
+          topic = 'ask_lang';
+          r1 = primary.p.style === 'marcus' || primary.p.style === 'camille' || primary.p.style === 'liam' || primary.p.style === 'yui'
+            ? `ㅋㅋ 고마워! 한국 친구들이랑 술 마시면서 많이 늘었어. 영어로 말 걸어줘도 바로 대답 가능!`
+            : `당연하지~ 나 영어 대화도 꽤 하는 편이야! 편한 언어로 말 걸어봐 ㅋㅋ`;
+        }
+        // 3. 인사
+        else if (/^(안녕|하이|ㅎㅇ|반가|왔어|안뇽|헬로|잘잤|오랜만)/.test(norm)) {
+          topic = 'greeting';
+          r1 = pickFresh([
+            `어 ${appState.myName} 왔냐! 기다리고 있었어 얼른 앉아~`,
+            `반가워! 오늘 오는 길 안 추웠어? 따끈한 국물부터 한 입 해!`
+          ]);
+          if (secondary) r2 = `오 드디어 다 모였네ㅋㅋ 오늘 재밌게 놀아보자!`;
+        }
+        // 4. 날씨 / 하늘 / 달 / 비 / 눈 / 춥다 / 덥다
+        else if (/(날씨|춥|추워|추운|덥|더워|비온|비오|비내|눈온|눈오|바람|하늘|달이|별이|미세먼지)/.test(norm)) {
+          topic = 'weather';
+          if (/(춥|추워|추운|겨울|쌀쌀)/.test(norm)) {
+            r1 = pickFresh([
+              `맞아 바닷가라 바람이 꽤 쌀쌀하네! 김치수제비나 라면 국물 뜨끈할 때 한 입 먹어`,
+              `진짜 오늘 공기 꽤 차갑더라. 추우면 실내 쪽으로 살짝 붙어 앉아!`
+            ]);
+          } else if (/(비온|비오|비내|장마|우산)/.test(norm)) {
+            r1 = `비 오는 날 포장마차 천막 아래서 먹는 술이 진짜 최고지ㅋㅋ 빗소리 때문에 분위기 미쳤네`;
+          } else if (/(눈온|눈오)/.test(norm)) {
+            r1 = `헐 눈 내리는 거 봐! 바다 위에서 눈 맞으면서 한잔하니까 영화 같네 ❄️`;
+          } else if (/(덥|더워|여름|땀)/.test(norm)) {
+            r1 = `더울 땐 살얼음 낀 맥주나 편의점 아이스크림 딱 하나 먹어줘야 열이 확 내려가는데!`;
+          } else {
+            r1 = `오늘 밤하늘 꽤 맑고 선선해서 야외 포차 앉기 딱 좋은 날씨다 그치?`;
+          }
+        }
+        // 5. 여행 / 부산 / 바다 / 휴가 / 놀러
+        else if (/(여행|제주|해외|일본|유럽|파리|미국|호주|휴가|놀러|광안리|해운대|부산|바다)/.test(norm)) {
+          topic = 'travel';
+          r1 = pickFresh([
+            `헐 여행 얘기 들으니까 나도 당장 짐 싸서 떠나고 싶다! 어디 가고 싶은 데 있어?`,
+            `역시 바다 보러 오면 기분이 확 트이는 것 같아. 부산에선 또 어디 가볼 생각 있어?`
+          ]);
+          if (secondary) r2 = `맞아, 가끔은 이렇게 훌쩍 떠나는 여행이 진짜 필요하지!`;
+        }
+        // 6. 반려동물 (강아지 / 고양이)
+        else if (/(강아지|댕댕이|멍멍|고양이|냥이|집사|반려동물|펫)/.test(norm)) {
+          topic = 'pets';
+          r1 = pickFresh([
+            `아 나도 동물 진짜 좋아해!! 특히 집 들어가자마자 반겨줄 때 생각하면 심장 녹잖아 ㅠㅠ`,
+            `헐 혹시 지금 키우고 있어? 나중에 사진 꼭 보여줘 나 강아지 고양이 다 환장함 ㅋㅋ`
+          ]);
+        }
+        // 7. 노래 / 음악 / 영화 / 드라마 / 게임 / 유튜브
+        else if (/(노래|음악|노래방|플레이리스트|플리|아이돌|콘서트|영화|드라마|넷플|유튜브|웹툰|애니|게임|롤|오버워치|배그)/.test(norm)) {
+          topic = 'media';
+          if (/(노래|음악|노래방|플리)/.test(norm)) {
+            r1 = `오 요즘 꽂힌 노래 있어? 나중에 2차로 노래방 가도 재밌겠다 ㅋㅋ`;
+          } else if (/(게임|롤|오버워치|배그)/.test(norm)) {
+            r1 = `헐 너도 게임해?! 다음에 시간 맞으면 같이 한 판 돌리자, 나 은근 잘함 ㅋㅋ`;
+          } else {
+            r1 = `오 요즘 볼 거 없어서 찾고 있었는데! 그거 진짜 재밌어? 제목 뭐야?`;
+          }
+        }
+        // 8. 운동 / 헬스 / 러닝 / 다이어트 / 살
+        else if (/(운동|헬스|런닝|러닝|조깅|필라테스|수영|등산|다이어트|살쪄|살찐|살빼)/.test(norm)) {
+          topic = 'fitness';
+          if (/(다이어트|살쪄|살찐|살빼)/.test(norm)) {
+            r1 = `에이 지금 딱 보기 좋은데 무슨 다이어트야ㅋㅋ 오늘은 맛있게 먹고 내일부터 운동하자!`;
+          } else {
+            r1 = `오 요즘 꾸준히 운동하는구나 대단하다! 역시 체력이 있어야 술자리도 버티지 ㅋㅋ`;
+          }
+        }
+        // 9. 건강 / 아픔 / 졸림 / 피곤
+        else if (/(아파|아프|두통|머리깨|감기|몸살|기침|배아|속쓰|졸려|졸리|잠와|잠못|밤새|피곤|기절)/.test(norm)) {
+          topic = 'health';
+          if (/(아파|아프|두통|감기|몸살|속쓰)/.test(norm)) {
+            r1 = `헐 괜찮아?! 아프면 술 마시지 말고 냉수나 헛개수 마셔, 무리하면 안 돼!`;
+          } else {
+            r1 = `오늘 많이 피곤했구나 ㅠㅠ 눈 풀린 거 봐라, 조금만 더 마시고 일찍 들어가서 푹 자!`;
+          }
+        }
+        // 10. 외모 / 옷 / 스타일 칭찬
+        else if (/(예쁘|이쁘|예뻐|이뻐|잘생|멋있|멋지|귀엽|귀여|옷잘|스타일|머리잘|분위기있|훈남|미소년|여신)/.test(norm)) {
+          topic = 'compliment';
+          r1 = pickFresh([
+            `에이 갑자기 그렇게 칭찬하면 부끄럽잖아 ㅎㅎ 고마워! 너도 오늘 스타일 엄청 깔끔한데?`,
+            `진짜?! 나 오늘 나올 때 거울 앞에서 고민 좀 했는데 알아봐 줘서 기분 좋다 ㅋㅋ`
+          ]);
+        }
+        // 11. 직장 / 회사 / 학교 / 돈 / 시험 / 취업 / 야근
+        else if (/(회사|직장|상사|팀장|부장|야근|퇴근|출근|월요일|알바|학교|과제|시험|취업|이직|퇴사|돈|월급|거지|통장|스트레스|힘들|지쳐|빡쳐|짜증|열받)/.test(norm)) {
+          topic = 'work_stress';
+          r1 = pickFresh([
+            `헐 진짜 고생 많았네... 듣기만 해도 피곤이 몰려온다. 오늘만큼은 일 생각 다 접어두고 편하게 쉬자!`,
+            `에휴 요즘 안 그래도 힘든데 그런 일까지 겹쳤어? 오늘은 내가 시원하게 다 들어줄게 맘 편히 마셔!`
+          ]);
+          if (secondary) r2 = `맞아, 너무 혼자 끌어안고 스트레스받지 마. 우리 다 똑같이 버티는 중이잖아 ㅎㅎ`;
+        }
+        // 12. 연애 / 썸 / 이상형 / 고백 / 결혼 / 소개팅 / 이별
+        else if (/(연애|썸|소개팅|남친|여친|전남친|전여친|읽씹|안읽씹|연락|고백|짝사랑|헤어졌|이별|솔로|외로|결혼|이상형)/.test(norm)) {
+          topic = 'love';
+          if (/(헤어졌|이별|차였|외로)/.test(norm)) {
+            r1 = `헐 진짜...? 마음이 많이 쓰이겠다 ㅠㅠ 괜찮아, 더 좋은 인연 만나려고 잠깐 쉬어가는 거야.`;
+          } else if (/(이상형)/.test(norm)) {
+            r1 = `오 이상형? 난 말 잘 통하고 같이 있을 때 편한 사람이 제일 좋더라! 너는 어떤 스타일 좋아해?`;
+          } else {
+            r1 = `오 뭐야뭐야~ 요즘 연락하는 사람 있는 거 아니야?! ㅋㅋㅋ 솔직하게 말해봐 궁금해!`;
+          }
+          if (secondary) r2 = `야 술김에 연애 얘기 푸는 게 제일 꿀잼인 거 알지? 계속 얘기해봐 ㅋㅋ`;
+        }
+        // 13. 음식 / 배고픔 / 술 / 취기
+        else if (/(배고|뭐먹|먹고싶|맛있|음식|요리|안주|치킨|피자|국물|매워|달달|술|취했|어지러|주말|불금|내일뭐)/.test(norm)) {
+          if (/(주말|불금|내일뭐)/.test(norm)) {
+            topic = 'weekend';
+            r1 = `이번 주말엔 밀린 잠 좀 자고 맛집 탐방할까 생각 중이야! 너는 계획 세워둔 거 있어?`;
+          } else if (/(취했|어지러)/.test(norm)) {
+            topic = 'drunk';
+            r1 = `어이구 많이 올라왔네! 지금 냉수 한 잔 들이켜거나 편의점 가서 헛개수 하나 사 마실래?`;
+          } else {
+            topic = 'food';
+            r1 = `맞아 지금 딱 입이 심심할 타이밍이긴 해! 테이블에 있는 안주 먹거나 메뉴판에서 하나 더 시킬까?`;
+          }
+        }
+        // 14. 기분 좋음 / 고마움 / 재밌음
+        else if (/(기분좋|행복|신나|재밌|꿀잼|최고|고마워|고맙|감사|사랑해|좋아해)/.test(norm)) {
+          topic = 'positive_mood';
+          if (/(고마워|고맙|감사)/.test(norm)) {
+            r1 = `뭘 이런 걸 가지고 고맙대~ 친구 사이에 당연한 거지 ㅎㅎ`;
+          } else if (/(사랑해|좋아해)/.test(norm)) {
+            r1 = `어이구 술 좀 들어갔더니 애정 표현 폭발하네 ㅋㅋㅋ 나도 오늘 너랑 마셔서 진짜 좋다!`;
+          } else {
+            r1 = `표정부터 완전 신나 보이는데 무슨 기분 좋은 일 있었어? 나도 같이 좀 알자!`;
+          }
+        }
+        // 15. 기분 우울 / 슬픔 / 눈물 / 고민
+        else if (/(우울|슬퍼|슬프|눈물|울고|서운|고민|불안|막막|걱정|무서)/.test(norm)) {
+          topic = 'sad';
+          r1 = pickFresh([
+            `왜 그래 무슨 고민 있어? 말하기 편하면 나한테 털어놔도 돼, 혼자 앓지 말고.`,
+            `많이 속상했구나... 당장 해결 안 돼도 내가 옆에서 같이 들어줄게, 천천히 얘기해봐.`
+          ]);
+        }
+        // 16. 직전 AI 말에 대한 짧은 반응 ("왜?", "진짜?", "아니", "응", "그래서?")
+        else if (msg.length <= 12 && /^(왜|왜요|진짜|진짜로|정말|ㄹㅇ|헐|대박|응|ㅇㅇ|어|그래|맞아|맞지|아니|아닌데|ㄴㄴ|뻥|거짓말|그래서|어떻게|설마|누가|뭐가)/.test(norm)) {
+          topic = convMemory.lastTopic || 'followup';
+          if (/^(아니|아닌데|ㄴㄴ|뻥|거짓말)/.test(norm)) {
+            r1 = pickFresh([
+              `어 아니야?? 아까 말투가 딱 그래 보여서 맞춘 줄 알았지 ㅋㅋ 미안!`,
+              `진짜 아니야? 그럼 내가 오해했네! 원래 사실은 어떤 건데?`
+            ]);
+          } else if (/^(왜|진짜|정말|설마|어떻게)/.test(norm)) {
+            r1 = pickFresh([
+              `그냥 내 직감이 딱 그렇다고 말해주더라고 ㅋㅋ 근데 진짜 궁금해서 물어본 거?`,
+              `아니 아까 네가 한 말 들으니까 자연스럽게 그렇게 생각되던데! 혹시 다른 이유 있어?`
+            ]);
+          } else {
+            r1 = pickFresh([
+              `그치 내 말이 맞지? ㅋㅋㅋ 역시 통하네`,
+              `오 그럼 이따 우리 계획대로 진행하는 거다?`
+            ]);
+          }
+        }
+        // 17. 그 외 일반 질문문 (`?`, `할까`, `어때`, `좋을까`, `알아`, `있어`) -> 질문에 맞게 응답!
+        else if (msg.includes('?') || /(할까|어때|좋을까|맞아|알아|있어|없어|될까|가능|어떻게|무슨|뭐야)/.test(norm)) {
+          topic = 'question';
+          r1 = pickFresh([
+            `음 글쎄, 난 네가 끌리는 쪽으로 하는 게 제일 좋을 것 같은데? 너 속마음은 이미 정해져 있지 않아?`,
+            `오 괜찮은 생각 같은데! 나는 찬성~ 근데 혹시 걸리는 부분이라도 있어?`,
+            `솔직히 나도 정확히는 잘 모르겠지만, 한 번 해보고 결정해도 늦지 않을 듯!`
+          ]);
+          if (secondary) r2 = `나도 동의! 고민 너무 오래 하면 타이밍 놓치더라.`;
+        }
+        // 18. 그 외 평서문 (단어/어조를 반영해 억지 없이 자연스럽게 받아치기)
+        else {
+          topic = 'chat';
+          const cleanTopic = msg.replace(/[?!.,~ㅋㅎㅠㅜ]/g, '').trim();
+          const shortSubject = cleanTopic.length > 0 && cleanTopic.length <= 14 ? cleanTopic : '';
+          r1 = shortSubject
+            ? pickFresh([
+                `오 "${shortSubject}"... 갑자기 그 생각은 어떻게 했어? ㅋㅋ`,
+                `아 진짜? 난 그거 한 번도 진지하게 안 따져봤는데 듣고 보니 신기하네!`,
+                `ㅋㅋㅋ 너 진짜 별걸 다 알고 있구나, 얘기 듣다 보니까 은근 재밌네!`
+              ])
+            : pickFresh([
+                `아 진짜 그렇게까지 된 거야? 듣다 보니까 나도 모르게 몰입해서 듣고 있었네 ㅋㅋ`,
+                `오 그런 일이 있었구나... 막상 겪은 입장에서는 꽤 신경 쓰였겠다.`,
+                `ㅋㅋㅋ 말 진짜 재밌게 하네, 그 뒤엔 어떻게 마무리됐어?`
+              ]);
+        }
+
+        convMemory.lastTopic = topic;
+        convMemory.lastAiMsg = r1;
+
+        const res = [{ seat: primary.seat, name: primary.p.shortName, text: r1 }];
+        if (secondary && r2) res.push({ seat: secondary.seat, name: secondary.p.shortName, text: r2 });
+        return res;
+      }
+
+      // ==================== 4. 통합 한·영 행동 명령어 + 자연어 대화 라우터 ====================
+      window.handleChatSubmit = function (e) {
+        if (e && e.preventDefault) e.preventDefault();
+        const input = document.getElementById('chatInput');
+        if (!input) return false;
+        const text = input.value.trim();
+        if (!text) return false;
+        input.value = '';
+
+        const norm = text.replace(/\s+/g, '');
+        const lower = text.toLowerCase();
+        const isEng = isEnglishInput(text);
+
+        // 사용자 말풍선 & 채팅로그 출력
+        appendLocalChat(appState.myName, text, 'me');
+        if (!appState.inRestroom && !appState.inConvenienceStore) {
+          showSeatSpeechBubble('me', text);
+        }
+
+        // 1) 캐릭터 강퇴 / 복구
+        if (norm.includes('강퇴') || norm.includes('내보내') || /^(kick)\s+/i.test(lower)) {
+          const seats = getSeatedCompanions();
+          const idx = seats.findIndex(p => p && (norm.includes(p.shortName) || lower.includes(p.style)));
+          if (idx !== -1) window.kickCharacterAtSeat(idx);
+          else showToastMsg(isEng ? 'Please include the character name (e.g. kick marcus)' : '강퇴할 캐릭터 이름을 함께 적어주세요!');
+          return false;
+        }
+        if (/(복구|다시불러|자리채워)/.test(norm) || /(restore seats|bring everyone back)/.test(lower)) {
+          window.restoreAllKickedSeats();
+          return false;
+        }
+
+        // 2) 글로벌 멤버 자리로 부르기/교체 ("마커스 불러줘", "invite camille")
+        if (/(불러|와줘|초대|앉혀|교체|바꿔)/.test(norm) || /^(invite|call|bring|swap)\s+/i.test(lower)) {
+          const targetChar = CHARACTER_STYLES.find(c => norm.includes(c.name) || lower.includes(c.id));
+          if (targetChar) {
+            window.swapSeatCharacter(Math.floor(Math.random() * 3), targetChar.id);
+            return false;
+          }
+        }
+
+        // 3) 편의점 내부 명령어 (구매 / 복귀)
+        if (appState.inConvenienceStore) {
+          if (/(다녀왔|복귀|나갈|자리로|돌아갈|왔어|나왔|포차로|가자)/.test(norm) || /(go back|return|leave store|back to table)/.test(lower)) {
+            window.returnFromConvenienceStore();
+            return false;
+          }
+          if (norm.includes('헛개') || lower.includes('hutgae')) { window.buyConvenienceItem('hutgae', false); return false; }
+          if (norm.includes('초코에몽') || lower.includes('choco')) { window.buyConvenienceItem('chocoemong', false); return false; }
+          if (norm.includes('아이스크림') || norm.includes('메로나') || lower.includes('ice cream')) { window.buyConvenienceItem('icecream', false); return false; }
+          if (norm.includes('상쾌환')) { window.buyConvenienceItem('sangkwaehwan', true); return false; }
+        }
+
+        // 4) 화장실 내부 복귀 & 화장실 이동 (KR + EN)
+        if (appState.inRestroom && (/(다녀왔|복귀|나갈|자리로|돌아갈|왔어|나왔)/.test(norm) || /(go back|return|leave|back to table)/.test(lower))) {
+          window.returnFromRestroomToTable();
+          return false;
+        }
+        if (!appState.inRestroom && (/(화장실|쉬하러|쉬하고|볼일보고|손씻고|세수하고)/.test(norm) || /(restroom|bathroom|washroom|toilet)/.test(lower))) {
+          window.goToPochaRestroom();
+          return false;
+        }
+
+        // 5) 편의점 동행 이동 (KR + EN: "아이스크림 사러갈래?", "소희야 같이 편의점갈래?", "Let's get ice cream")
+        const krStoreCmd = /(아이스크림|메로나|월드콘|편의점|헛개수|초코에몽|숙취해소)/.test(norm) && /(갈래|가자|갈까|사러|먹으러|다녀올|갔다올|가고싶|같이)/.test(norm);
+        const enStoreCmd = /(convenience store|ice cream|choco|hangover drink)/.test(lower) && /(go|get|buy|want|let's|wanna)/.test(lower);
+        if (!appState.inConvenienceStore && (krStoreCmd || enStoreCmd)) {
+          const seated = getSeatedCompanions();
+          const mentioned = [];
+          seated.forEach((p, idx) => {
+            if (!p) return;
+            const sName = p.shortName || p.name;
+            if (norm.includes(sName) || lower.includes(p.style) || lower.includes(sName.toLowerCase())) {
+              mentioned.push({ seatNum: idx + 1, person: p });
+            }
+          });
+          const isSolo = /(혼자|나만|나혼자)/.test(norm) || lower.includes('alone');
+          const comps = isSolo
+            ? []
+            : (mentioned.length > 0 ? mentioned : seated.map((p, idx) => (p ? { seatNum: idx + 1, person: p } : null)).filter(Boolean));
+
+          if (comps.length > 0 && appState.aiChatEnabled) {
+            const resp = comps[0];
+            const replyText = isEng
+              ? `Ooh I'm totally down! Let's go grab some ice cream and drinks together! 🏪🍦`
+              : (mentioned.length > 0
+                  ? `어 ${appState.myName}!! 완전 좋지~ 같이 편의점 다녀오자!! 🏪🍦`
+                  : `오 완전 콜!! 다같이 아이스크림이랑 헛개수 사러 편의점 가자!! 🏪🍦`);
+            setTimeout(() => {
+              showSeatSpeechBubble(resp.seatNum, replyText);
+              appendLocalChat(resp.person.shortName || resp.person.name, replyText, 'other');
+            }, 250);
+          }
+          setTimeout(() => window.goToConvenienceStore(comps), 650);
+          return false;
+        }
+
+        // 6) 1차 / 2차 / 3차 파리 전환 (KR + EN)
+        if (!appState.isParisMode && (/(3차|삼차|파리가|파리로|파리갈|프랑스가|프랑스로|에펠탑)/.test(norm) || /(go to paris|3rd round|paris)/.test(lower))) {
+          window.transitionToParisThirdRound();
+          return false;
+        }
+        if (appState.isParisMode && (/(1차가|광안리가|광안리로|포차로돌아)/.test(norm) || /(back to busan|back to pocha|1st round)/.test(lower))) {
+          window.returnToGwangalliFirstRound();
+          return false;
+        }
+        if (/(2차가|이차가|크리스마스포차)/.test(norm) || /(2nd round|christmas mode)/.test(lower)) {
+          window.resetForNewParty();
+          return false;
+        }
+
+        // 7) 계산 / 메뉴 / 서비스 / 짠 / 소맥 / 안주 먹기 (KR + EN)
+        if (/(계산이요|사장님계산|영수증)/.test(norm) || norm === '계산' || /(check please|bill please|pay the bill)/.test(lower)) {
+          window.triggerCheckoutFromButton();
+          return false;
+        }
+        if (/(메뉴판|차림표|안주주문|술주문)/.test(norm) || ['주문', '메뉴', 'menu', 'order food'].includes(lower.trim())) {
+          window.openMenuModal();
+          return false;
+        }
+        if (/(사장님서비스|소믈리에서비스|서비스줘|서비스주세요)/.test(norm) || norm === '서비스') {
+          window.summonChefService();
+          return false;
+        }
+        if (/(소맥타|소맥말|황금소맥)/.test(norm) || norm === '소맥' || lower.includes('somaek')) {
+          if (appState.isParisMode) window.drinkChampagne();
+          else window.openDiySomaekModal();
+          return false;
+        }
+        if (appState.isParisMode && (/(샴페인|축배)/.test(norm) || lower === 'champagne')) { window.drinkChampagne(); return false; }
+        if (appState.isParisMode && (/(와인|짠|건배)/.test(norm) || ['cheers', 'wine', 'sante'].includes(lower))) { window.drinkRedWine(); return false; }
+        if (!appState.isParisMode && (/(소주짠|다같이짠|원샷|건배)/.test(norm) || ['짠', '소주', 'cheers', 'bottoms up'].includes(lower))) { window.cheersAll(); return false; }
+        if (/(안주먹|한입먹|냠냠)/.test(norm) || ['안주', '먹자'].includes(norm)) { window.eatRandomAnju(); return false; }
+
+        // 8) 일반 대화 처리 (실시간 멀티플레이 전송 + 상황/언어 맞춤형 AI 대화!)
+        sendMultiplayerEvent({ type: 'CHAT_MSG', sender: appState.myName, text, kind: 'other' });
+        renderAllVisuals();
+
+        if (!appState.aiChatEnabled) return false;
+        const aiSeats = getSeatedCompanions()
+          .map((p, idx) => (p && p.isAI ? { p, seat: idx + 1 } : null))
+          .filter(Boolean);
+        if (aiSeats.length === 0) return false;
+
+        convMemory.history.push({ speaker: appState.myName, text });
+        if (convMemory.history.length > 14) convMemory.history.shift();
+
+        const activeKey = (appState.geminiApiKey || '').trim();
+        if (activeKey) {
+          (async () => {
+            try {
+              const seatDesc = aiSeats.map(s => {
+                const bio = CHAR_BIOS[s.p.style] || CHAR_BIOS.dohyun;
+                return `- seat: ${s.seat}, name: "${s.p.shortName}", origin: "${bio.originEN}", age: ${bio.age}, mbti: ${bio.mbti}`;
+              }).join('\n');
+              const transcript = convMemory.history.map(h => `${h.speaker}: ${h.text}`).join('\n');
+              const langInstruction = isEng
+                ? 'The user is speaking in ENGLISH. You MUST reply in natural, casual, conversational ENGLISH!'
+                : '사용자가 한국어로 말하고 있습니다. 실제 친한 20~30대 친구처럼 자연스럽고 상황에 정확히 맞는 한국어 구어체로 답하세요.';
+              const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(activeKey)}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  systemInstruction: {
+                    parts: [{
+                      text: `${langInstruction}
+NEVER give off-topic replies! Directly address what the user just said or asked. Do NOT sound like a polite AI or therapist.
+Seated friends:\n${seatDesc}
+Output pure JSON array only: [{"seat": number, "name": "string", "text": "string"}]`
+                    }]
+                  },
+                  contents: [{ role: 'user', parts: [{ text: transcript }] }],
+                  generationConfig: { temperature: 0.85, responseMimeType: 'application/json' }
+                })
+              });
+              if (res.ok) {
+                const data = await res.json();
+                const parsed = JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]');
+                if (Array.isArray(parsed) && parsed.length) {
+                  parsed.slice(0, 2).forEach((r, idx) => {
+                    setTimeout(() => {
+                      const sNum = r.seat || aiSeats[0].seat;
+                      const spName = r.name || aiSeats[0].p.shortName;
+                      showSeatSpeechBubble(sNum, r.text);
+                      appendLocalChat(spName, r.text, 'other');
+                      convMemory.history.push({ speaker: spName, text: r.text });
+                      convMemory.lastAiMsg = r.text;
+                    }, 380 + idx * 850);
+                  });
+                  return;
+                }
+              }
+            } catch (err) {}
+
+            const fallback = isEng ? generateContextualEnglishReply(text, aiSeats) : generateContextualKoreanReply(text, aiSeats);
+            fallback.forEach((r, idx) => {
+              setTimeout(() => {
+                showSeatSpeechBubble(r.seat, r.text);
+                appendLocalChat(r.name, r.text, 'other');
+                convMemory.history.push({ speaker: r.name, text: r.text });
+              }, 380 + idx * 850);
+            });
+          })();
+        } else {
+          const replies = isEng ? generateContextualEnglishReply(text, aiSeats) : generateContextualKoreanReply(text, aiSeats);
+          replies.forEach((r, idx) => {
+            setTimeout(() => {
+              showSeatSpeechBubble(r.seat, r.text);
+              appendLocalChat(r.name, r.text, 'other');
+              convMemory.history.push({ speaker: r.name, text: r.text });
+            }, 380 + idx * 850);
+          });
+        }
+        return false;
+      };
+
+      const chatFormEl = document.getElementById('chatForm');
+      if (chatFormEl) {
+        chatFormEl.onsubmit = function (ev) { return window.handleChatSubmit(ev); };
+      }
+
+      const chatInputEl = document.getElementById('chatInput');
+      if (chatInputEl) {
+        chatInputEl.placeholder = '한국어·English 자유 대화 / "아이스크림 사러갈래?" / "화장실"';
+      }
+      const chatHelpDiv = document.querySelector('.pocha-chat-section .chat-meta-bar > div:last-child');
+      if (chatHelpDiv) {
+        chatHelpDiv.innerHTML = `
+          💡 <strong style="color:#fde68a;">한국어 & English 대화 가능!</strong> · "아이스크림 사러갈래?" / "Cheers" / "마커스 불러줘"
+        `;
+      }
+    })();
+  </script>
 <!-- 카카오페이 후원 버튼 (심플 버전) -->
 <div class="donate-wrapper">
   <a 
