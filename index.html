@@ -14340,11 +14340,11 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
       };
     })();
   </script>
-  <!-- ==================== 35. CHAT GUESTBOOK, TOP ANJU STATS & SMART CONVERSATION FIX V14.0 ==================== -->
+ <!-- ==================== 35. CHAT GUESTBOOK, TOP ANJU STATS & TRUE CONVERSATION FIX V14.1 ==================== -->
   <script>
-    (function installMasterUpgradeV14() {
-      if (window.__POCHA_V14_INSTALLED__) return;
-      window.__POCHA_V14_INSTALLED__ = true;
+    (function installMasterUpgradeV14_1() {
+      if (window.__POCHA_V141_INSTALLED__) return;
+      window.__POCHA_V141_INSTALLED__ = true;
 
       // ==================== 1. 안주 먹은 횟수 & 최애 안주 집계 엔진 ====================
       const ANJU_DB_KEY = 'gwangalli_pocha_anju_stats_v14';
@@ -14372,10 +14372,7 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
       };
 
       function loadAnjuMap() {
-        try {
-          const raw = localStorage.getItem(ANJU_DB_KEY);
-          if (raw) return JSON.parse(raw);
-        } catch (e) {}
+        try { const raw = localStorage.getItem(ANJU_DB_KEY); if (raw) return JSON.parse(raw); } catch (e) {}
         return {};
       }
       const anjuStore = loadAnjuMap();
@@ -14391,20 +14388,14 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
 
       function getTopAnjuSummary(anjuObj) {
         if (!anjuObj || !anjuObj.counts) return { name: '없음', count: 0, total: 0 };
-        let bestKey = '';
-        let bestCount = 0;
+        let bestKey = '', bestCount = 0;
         Object.entries(anjuObj.counts).forEach(([k, cnt]) => {
           if (cnt > bestCount) { bestCount = cnt; bestKey = k; }
         });
         const meta = Object.values(DISH_SLOT_TO_META).find(m => m.key === bestKey);
-        return {
-          name: meta ? meta.name : (bestKey || '없음'),
-          count: bestCount,
-          total: anjuObj.total || 0
-        };
+        return { name: meta ? meta.name : (bestKey || '없음'), count: bestCount, total: anjuObj.total || 0 };
       }
 
-      // 음식이 입으로 들어가는 모든 순간 정확히 안주별 횟수 기록
       const _prevAnimateFoodV14 = window.animateFoodToMouth;
       window.animateFoodToMouth = function (dishSlotId, foodEmojiSvg, targetSeatKey = 'me', isSlurp = false, customBanner = '') {
         _prevAnimateFoodV14(dishSlotId, foodEmojiSvg, targetSeatKey, isSlurp, customBanner);
@@ -14429,20 +14420,14 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
           if (vKey && gbRaw.visitorsByRoom?.[rc]?.[vKey]) {
             gbRaw.visitorsByRoom[rc][vKey].anju = { ...anjuRec };
             localStorage.setItem(GB_DB_KEY, JSON.stringify(gbRaw));
-            sendMultiplayerEvent({
-              type: 'GUESTBOOK_ANJU_SYNC',
-              roomCode: rc,
-              visitorKey: vKey,
-              anju: { ...anjuRec }
-            });
+            sendMultiplayerEvent({ type: 'GUESTBOOK_ANJU_SYNC', roomCode: rc, visitorKey: vKey, anju: { ...anjuRec } });
           }
         } catch (e) {}
       }
 
-      // ==================== 2. 방명록 모달 렌더링에 최애 안주 & 먹은 횟수 표시 ====================
+      // ==================== 2. 방명록 모달 렌더링 & 채팅 즉시 등록 ====================
       const _prevRenderGbV14 = window.renderGuestbookModal;
       window.renderGuestbookModal = function () {
-        // 먼저 내 최신 안주 기록을 방명록 DB에 동기화
         try {
           const anjuRec = getMyAnjuRecord();
           const gbRaw = JSON.parse(localStorage.getItem(GB_DB_KEY) || '{"visitorsByRoom":{},"notesByRoom":{}}');
@@ -14458,7 +14443,6 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
 
         if (_prevRenderGbV14) _prevRenderGbV14();
 
-        // 상단 요약 바 및 방문자 카드에 최애 안주 정보 추가 주입
         try {
           const gbRaw = JSON.parse(localStorage.getItem(GB_DB_KEY) || '{"visitorsByRoom":{},"notesByRoom":{}}');
           const rc = (appState.roomCode || 'GWANG-82').toUpperCase();
@@ -14471,26 +14455,22 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
             strip.innerHTML += `<span style="width:100%;font-size:11px;color:#fed7aa;">🏆 내 최애 안주: <strong>${escapeHtml(myAnju.name)} ${myAnju.count}번</strong> (총 안주 ${myAnju.total}점)</span>`;
           }
 
-          const cards = document.querySelectorAll('#gbVisitorsList .gb-visitor-card');
-          cards.forEach((card, idx) => {
+          document.querySelectorAll('#gbVisitorsList .gb-visitor-card').forEach((card, idx) => {
             const v = visitors[idx];
             if (!v) return;
             const top = getTopAnjuSummary(v.anju);
-            const anjuBadgeText = top.count > 0
-              ? `🏆 최애 안주: ${top.name} ${top.count}번 (총 ${top.total}점)`
-              : `🍽️ 아직 안주 먹기 전`;
+            const txt = top.count > 0 ? `🏆 최애 안주: ${top.name} ${top.count}번 (총 ${top.total}점)` : `🍽️ 아직 안주 먹기 전`;
             const infoCol = card.children[1];
             if (infoCol && !card.querySelector('.gb-anju-line')) {
               const row = document.createElement('div');
               row.className = 'gb-anju-line';
               row.style.cssText = 'font-size:11px;color:#fed7aa;font-weight:800;margin-top:2px;';
-              row.textContent = anjuBadgeText;
+              row.textContent = txt;
               infoCol.insertBefore(row, infoCol.lastElementChild);
             }
           });
 
-          const noteCards = document.querySelectorAll('#gbNotesList .gb-note-card');
-          noteCards.forEach((card, idx) => {
+          document.querySelectorAll('#gbNotesList .gb-note-card').forEach((card, idx) => {
             const n = notes[idx];
             if (!n || !n.topAnjuName) return;
             const badgeWrap = card.querySelector('div > div');
@@ -14505,7 +14485,6 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
         } catch (e) {}
       };
 
-      // 방명록 글 등록 헬퍼 (채팅창 "방명록: ..." 및 모달 입력창 공용)
       function addGuestbookNoteEntry(rawMsg) {
         const msg = String(rawMsg || '').trim();
         if (!msg) return;
@@ -14572,7 +14551,7 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
         _prevHandleMsgV14(msg);
       };
 
-      // ==================== 3. 진짜 대화가 통하는 멀티턴 자연어 엔진 V14.0 ====================
+      // ==================== 3. 정밀 의도 파악 멀티턴 대화 엔진 V14.1 ====================
       const dialogState = {
         history: [],
         activeTopic: '',
@@ -14590,16 +14569,16 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
       }
 
       const BIOS_V14 = {
-        jisu:    { originKR: '서울 성수동 살다가 부산 놀러 왔어', originEN: 'Seoul, visiting Busan tonight', age: 25, mbti: 'ENFJ' },
-        seoyeon: { originKR: '서울 강남쪽 살면서 가끔 광안리 놀러 와', originEN: 'Seoul', age: 25, mbti: 'ENFP' },
-        hayoon:  { originKR: '부산 서면 살아! 여기 금방이야', originEN: 'Busan', age: 23, mbti: 'ESFP' },
-        dohyun:  { originKR: '부산 토박이라 광안리에서 10분 거리 살아', originEN: 'Busan', age: 26, mbti: 'ISTP' },
-        junwoo:  { originKR: '대구 출신이고 지금은 부산에서 일해', originEN: 'Busan', age: 25, mbti: 'ISFJ' },
-        minjae:  { originKR: '서울 한남동 살다가 촬영 때문에 부산 왔어', originEN: 'Seoul', age: 27, mbti: 'INTJ' },
-        marcus:  { originKR: '원래 미국 뉴욕 살다가 요즘 한국에서 지내고 있어', originEN: 'New York City', age: 27, mbti: 'ENTP' },
-        camille: { originKR: '프랑스 파리에서 왔는데 한국 여행 중이야', originEN: 'Paris, France', age: 26, mbti: 'INFJ' },
-        liam:    { originKR: '호주 시드니에서 왔어! 서핑하러 부산 자주 와', originEN: 'Sydney, Australia', age: 26, mbti: 'ESTP' },
-        yui:     { originKR: '일본 도쿄에서 여행 왔어요! 부산 음식 너무 좋아요', originEN: 'Tokyo, Japan', age: 24, mbti: 'INFP' }
+        jisu:    { originKR: '서울 성수동 살다가 부산 놀러 왔어', originEN: 'Seoul, visiting Busan tonight', age: 25, mbti: 'ENFJ', today: '난 아까 광안리 해변 산책하면서 소품샵 구경하다가 왔어!', color: '크림이나 버건디 색 좋아해' },
+        seoyeon: { originKR: '서울 강남쪽 살면서 가끔 광안리 놀러 와', originEN: 'Seoul', age: 25, mbti: 'ENFP', today: '난 낮에 카페에서 밀린 일 좀 처리하고 바로 달려왔지~', color: '난 깔끔한 블랙이나 아이보리!' },
+        hayoon:  { originKR: '부산 서면 살아! 여기 금방이야', originEN: 'Busan', age: 23, mbti: 'ESFP', today: '나는 늦잠 푹 자고 일어나서 강아지 산책시키고 나왔어 ㅋㅋ', color: '난 핑크랑 파스텔톤!' },
+        dohyun:  { originKR: '부산 토박이라 광안리에서 10분 거리 살아', originEN: 'Busan', age: 26, mbti: 'ISTP', today: '난 회사에서 정신없이 일하다가 겨우 칼퇴하고 바로 넘어왔어', color: '난 네이비나 차콜처럼 어두운 색' },
+        junwoo:  { originKR: '대구 출신이고 지금은 부산에서 일해', originEN: 'Busan', age: 25, mbti: 'ISFJ', today: '나는 헬스장 들러서 운동하고 샤워만 딱 하고 바로 왔지!', color: '난 하늘색이나 화이트 좋아해' },
+        minjae:  { originKR: '서울 한남동 살다가 촬영 때문에 부산 왔어', originEN: 'Seoul', age: 27, mbti: 'INTJ', today: '난 오후에 촬영 하나 끝내고 바닷바람 쐬러 일찍 나왔어', color: '올블랙이 제일 편하고 좋더라' },
+        marcus:  { originKR: '원래 미국 뉴욕 살다가 요즘 한국에서 지내고 있어', originEN: 'New York City', age: 27, mbti: 'ENTP', today: '난 오늘 운동 빡세게 하고 햄버거 먹고 왔는데 여기 안주 보니까 또 배고프네 ㅋㅋ', color: '카키랑 블랙 조합 좋아함!' },
+        camille: { originKR: '프랑스 파리에서 왔는데 한국 여행 중이야', originEN: 'Paris, France', age: 26, mbti: 'INFJ', today: '난 부산 미술관 구경하고 커피 한 잔 마시다가 해 질 녘에 넘어왔어~', color: '와인색이나 카멜 톤 좋아해' },
+        liam:    { originKR: '호주 시드니에서 왔어! 서핑하러 부산 자주 와', originEN: 'Sydney, Australia', age: 26, mbti: 'ESTP', today: '오전에 파도 좋아서 서핑 한 판 타고 낮잠 자고 왔지 브로!', color: '난 바다 같은 블루 계열!' },
+        yui:     { originKR: '일본 도쿄에서 여행 왔어요! 부산 음식 너무 좋아요', originEN: 'Tokyo, Japan', age: 24, mbti: 'INFP', today: '저는 낮에 해운대 구경하고 예쁜 디저트 카페 갔다 왔어요!', color: '저는 베이지랑 화이트 좋아해요' }
       };
 
       function replyInEnglishV14(rawText, aiSeats) {
@@ -14608,34 +14587,37 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
         const mentioned = aiSeats.find(s => lower.includes(s.p.style) || lower.includes((s.p.shortName || '').toLowerCase()));
         const primary = mentioned || aiSeats[Math.floor(Math.random() * aiSeats.length)];
         const others = aiSeats.filter(s => s.seat !== primary.seat);
-        const secondary = others.length && Math.random() < 0.42 ? others[Math.floor(Math.random() * others.length)] : null;
+        const secondary = others.length && Math.random() < 0.48 ? others[Math.floor(Math.random() * others.length)] : null;
         const bio = BIOS_V14[primary.p.style] || BIOS_V14.dohyun;
 
-        let r1 = '';
-        let r2 = '';
+        let r1 = '', r2 = '';
 
-        // A vs B choice in English
         const vsMatch = msg.match(/(.+?)\s+(?:vs|or)\s+(.+?)[\?\!\.]*$/i);
         if (vsMatch && vsMatch[1].length < 25 && vsMatch[2].length < 25) {
           const optA = vsMatch[1].replace(/^(which is better|do you like|would you pick)\s+/i, '').trim();
           const optB = vsMatch[2].trim();
-          r1 = `Definitely ${optA} for me! No hesitation at all haha.`;
+          r1 = `Definitely ${optA} for me! Haha.`;
           if (secondary) r2 = `No way, ${optB} is way better right now!`;
+        } else if (/(what did you do|how was your day|what have you been up to|did you do today)/.test(lower)) {
+          r1 = `Just wrapped up my day and rushed straight here! How about you—busy day?`;
+          if (secondary) r2 = `I honestly just chilled at a café and walked along the beach earlier.`;
         } else if (/^(hi|hello|hey|yo|sup|good evening|good night)/.test(lower)) {
-          r1 = pickClean([`Hey ${appState.myName}! Come sit, we just started!`, `Yo! Good to see you tonight—how was your day?`]);
+          r1 = pickClean([`Hey ${appState.myName}! Come sit, we just got started!`, `Yo! Good to see you tonight—how was your day?`]);
           if (secondary) r2 = `Grab a glass and eat something first!`;
         } else if (/(how are you|how's it going|what are you doing|wyd|what's up)/.test(lower)) {
-          r1 = `Doing awesome! Just chilling with good food and ocean air. How about you?`;
+          r1 = `Doing great! Just hanging out with good food and ocean air. How about you?`;
         } else if (/(where are you from|where do you live)/.test(lower)) {
           r1 = `I'm from ${bio.originEN}!`;
         } else if (/(how old|your age)/.test(lower)) {
           r1 = `I'm ${bio.age}! How about you?`;
         } else if (/(what time|time is it)/.test(lower)) {
           r1 = `It's ${new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })} right now.`;
+        } else if (/(did you eat|have you eaten|had dinner)/.test(lower)) {
+          r1 = `Barely ate earlier so I could save room for all the food here!`;
         } else if (/(fight|argued|broke up|girlfriend|boyfriend|crush|dating|love|miss)/.test(lower)) {
           dialogState.activeTopic = 'love';
           r1 = lower.includes('fight') || lower.includes('argued')
-            ? `Oof, fighting sucks... Was it over something small or a bigger issue? Give it a little cool-down time.`
+            ? `Oof, fighting sucks... Was it over something small or a bigger issue?`
             : `Ooh tell us what happened! Are you seeing someone or crushing on somebody?`;
           if (secondary) r2 = `Yeah, we're all ears—spill the tea!`;
         } else if (/(tired|exhausted|work|boss|school|exam|stress|sad|hard day|sick|headache)/.test(lower)) {
@@ -14643,14 +14625,14 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
           r1 = `Ugh that sounds exhausting... Forget everything for tonight and just unwind with us.`;
         } else if (/(recommend|suggest|what should i|hungry|food|eat|drink)/.test(lower)) {
           r1 = appState.isParisMode
-            ? `Try the Chateaubriand steak with red wine, and definitely save room for the Mont Blanc dessert!`
-            : `You gotta try the yellowtail sashimi and kimchi sujebi soup—they're amazing here!`;
+            ? `Try the Chateaubriand steak with red wine, and save room for the Mont Blanc dessert!`
+            : `Definitely try the yellowtail sashimi and kimchi sujebi soup—they're amazing here!`;
         } else if (/(weather|cold|hot|rain|snow|wind)/.test(lower)) {
-          r1 = `The sea breeze is super refreshing tonight! Perfect weather for a warm soup and a cold drink.`;
+          r1 = `The sea breeze is super refreshing tonight! Perfect weather for hot soup and cold drinks.`;
         } else if (/(pretty|handsome|cute|cool|love you|like you|thank)/.test(lower)) {
-          r1 = `Haha appreciate that! You're pretty awesome to hang out with too.`;
+          r1 = `Haha appreciate that! You're awesome to hang out with too.`;
         } else if (msg.includes('?')) {
-          r1 = pickClean([`Hmm honestly I'd say go for it! Why, are you debating about it?`, `I think that sounds like a great idea—what made you think of it?`]);
+          r1 = pickClean([`Hmm honestly I'm not 100% sure, why do you ask?`, `Ooh good question—what do you think about it?`]);
         } else {
           r1 = pickClean([`Oh for real? Tell me what happened next!`, `Haha I feel that so much honestly.`, `Wait seriously? That's kinda wild.`]);
           if (secondary) r2 = `Yeah same here, totally relatable.`;
@@ -14667,18 +14649,16 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
         const lower = msg.toLowerCase();
         const norm = lower.replace(/\s+/g, '');
 
-        // 특정 캐릭터 이름을 불렀으면 그 캐릭터가 직접 대답!
         const mentioned = aiSeats.find(s => norm.includes(s.p.shortName));
         const primary = mentioned || aiSeats[Math.floor(Math.random() * aiSeats.length)];
         const others = aiSeats.filter(s => s.seat !== primary.seat);
-        const secondary = others.length && Math.random() < 0.42 ? others[Math.floor(Math.random() * others.length)] : null;
+        const secondary = others.length && Math.random() < 0.5 ? others[Math.floor(Math.random() * others.length)] : null;
         const pName = primary.p.shortName;
         const bio = BIOS_V14[primary.p.style] || BIOS_V14.dohyun;
 
-        let r1 = '';
-        let r2 = '';
+        let r1 = '', r2 = '';
 
-        // 1) A vs B / A 아니면 B 선택 질문 직접 판별!
+        // 1) A vs B / A 아니면 B 선택 질문
         const abMatch = msg.match(/(.+?)\s*(?:vs|VS|아니면)\s*(.+?)(?:중에|뭐가|어느|더|좋아|나아|괜찮|고르|\?|$)/);
         if (abMatch && abMatch[1].trim().length <= 16 && abMatch[2].trim().length <= 16) {
           const optA = abMatch[1].replace(/^(넌|너는|혹시|만약에)\s*/, '').trim();
@@ -14694,31 +14674,85 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
           }
         }
 
-        // 2) 시간 / 날짜
-        if (/(몇시|몇시야|시간몇|지금몇시)/.test(norm)) {
+        // 2) "오늘 다들 뭐했어?" / "뭐하고 왔어?" / "요즘 어떻게 지내?" / "오늘 어땠어?" (최우선 매칭!)
+        if (/(뭐했|뭐함|뭐하고왔|뭐하고놀|뭐하셨|오늘어땠|어떻게지내|잘지냈|별일없|그동안뭐)/.test(norm)) {
+          dialogState.activeTopic = 'today_activity';
+          r1 = bio.today;
+          if (secondary) {
+            const bio2 = BIOS_V14[secondary.p.style] || BIOS_V14.seoyeon;
+            r2 = `${bio2.today} 너는 오늘 뭐 했어?`;
+          } else {
+            r1 += ' 너는 오늘 뭐 하다 왔어?';
+          }
+        }
+        // 3) "지금 뭐해?" / "뭐하고 있어?"
+        else if (/(뭐해|뭐하니|뭐하고있|뭐하시는)/.test(norm)) {
+          dialogState.activeTopic = 'now_activity';
+          r1 = pickClean([
+            `너랑 얘기하면서 술이랑 안주 맛보고 있지 ㅋㅋ 왜, 다른 재밌는 거 할까?`,
+            `바다 보면서 한 잔씩 마시는 중! 여기 분위기 진짜 좋지 않아?`
+          ]);
+        }
+        // 4) "밥 먹었어?" / "저녁 먹었어?" / "점심 뭐 먹었어?"
+        else if (/(밥먹|식사했|아침먹|점심먹|저녁먹|뭐먹었|배안고파|먹고왔)/.test(norm)) {
+          dialogState.activeTopic = 'meal';
+          r1 = pickClean([
+            `아까 대충 간단하게만 먹고 와서 지금 배고파ㅋㅋ 여기 안주 얼른 먹자!`,
+            `거의 안 먹고 왔지! 오늘 여기서 제대로 배 채우려고 굶고 왔음 ㅋㅋ`
+          ]);
+          if (secondary) r2 = `나도 배고파서 아까부터 계속 집어 먹고 있잖아 ㅋㅋ`;
+        }
+        // 5) "잘 잤어?" / "어제 뭐했어?" / "몇 시에 잤어?"
+        else if (/(잘잤|잠잤|푹잤|몇시에잤)/.test(norm)) {
+          r1 = pickClean([
+            `어제 완전 꿀잠 잤지! 오늘은 컨디션 100%임 ㅋㅋ`,
+            `난 새벽까지 유튜브 보다가 늦게 자서 살짝 졸리네`
+          ]);
+        }
+        // 6) "무슨 얘기했어?" / "무슨 색/계절/취미 좋아해?" / "어디야?" / "몇 명이야?"
+        else if (/(무슨얘기|무슨말|무슨이야기|무슨대화|할말없)/.test(norm)) {
+          r1 = `그냥 다들 요즘 어떻게 사는지 수다 떨고 있었지~ 너 요즘 제일 관심 있는 거 뭐야?`;
+        } else if (/(무슨색|어떤색|좋아하는색)/.test(norm)) {
+          r1 = bio.color;
+          if (secondary) r2 = `${(BIOS_V14[secondary.p.style] || BIOS_V14.seoyeon).color} 너는 무슨 색 좋아해?`;
+        } else if (/(무슨계절|어떤계절|좋아하는계절)/.test(norm)) {
+          r1 = pickClean([`난 선선하고 밤공기 좋은 가을이 제일 좋더라!`, `난 여름 밤바다 분위기 좋아해서 요즘 같은 날 딱 좋음!`]);
+        } else if (/(취미|휴일에뭐|쉴때뭐)/.test(norm)) {
+          r1 = pickClean([`난 쉴 때 맛집 찾아다니거나 영화 몰아보는 거 좋아해! 너는 취미가 뭐야?`, `요즘 산책하거나 음악 들으면서 카페 가는 게 낙이야 ㅎㅎ`]);
+        } else if (/(어디야|어디계|어디임|누구랑|몇명)/.test(norm)) {
+          r1 = /(어디)/.test(norm)
+            ? `우리 다 여기 광안리 포차 테이블에 나란히 앉아 있잖아 ㅋㅋ`
+            : `우리 멤버들 다같이 모여서 마시고 있지!`;
+        } else if (/(뭐샀|뭐구경|재밌었)/.test(norm) && dialogState.activeTopic === 'today_activity') {
+          r1 = `그냥 구경만 실컷 하고 맛있는 커피 한 잔 마셨지 뭐 ㅋㅋ 시간 금방 가더라`;
+        }
+        // 7) 시간 / 날짜
+        else if (/(몇시|몇시야|시간몇|지금몇시)/.test(norm)) {
           r1 = `지금 딱 ${new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}이야! 아직 시간 여유 있어~`;
         } else if (/(며칠|무슨요일|날짜)/.test(norm)) {
           r1 = `오늘 ${new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' })}이야!`;
         }
-        // 3) 캐릭터 신상 질문 (이름, 나이, 고향, MBTI, 주량, 한국어/영어)
+        // 8) 캐릭터 신상 질문 & 직접 호명
         else if (/(몇살|나이가|나이몇)/.test(norm)) {
-          r1 = `나 ${bio.age}살! 우리 다 비슷한 또래니까 편하게 말 놓고 놀자ㅋㅋ 넌 몇 살이야?`;
+          r1 = `나 ${bio.age}살! 우리 다 비슷한 또래라 말 편하게 해도 돼ㅋㅋ 넌 몇 살이야?`;
         } else if (/(어디살|어디서왔|고향|어느나라|사는곳)/.test(norm)) {
           r1 = `나는 ${bio.originKR}!`;
         } else if (/(이름이뭐|이름뭐|누구야)/.test(norm)) {
           r1 = `나 ${pName}잖아ㅋㅋ 벌써 취해서 내 이름 까먹은 거야?`;
         } else if (/(mbti|엠비티아이)/.test(norm)) {
-          r1 = `나 ${bio.mbti}야! 넌 MBTI 뭐 나와?`;
+          r1 = `나 ${bio.mbti}야! 넌 MBTI 뭐야?`;
         } else if (/(주량|몇병마셔)/.test(norm)) {
-          r1 = `보통 한 병 반에서 두 병 정도? 오늘은 기분 좋아서 더 들어갈 듯ㅋㅋ`;
-        }
-        // 4) 특정 친구한테 직접 건네는 말 ("소희야 같이 한잔할래?", "도윤아 왜 조용해?")
-        else if (mentioned && /(한잔|마실래|마시자|같이놀|뭐해|조용|기분어때|심심)/.test(norm)) {
+          r1 = `보통 한 병 반~두 병 정도? 오늘은 기분 좋아서 더 마실 듯 ㅋㅋ`;
+        } else if (/(솔로야|남친있|남자친구있|여친있|여자친구있|애인있|결혼했)/.test(norm)) {
+          r1 = `나 지금 완전 자유로운 솔로임 ㅋㅋ 너는 연애 중이야?`;
+        } else if (/(사귈래|사귀자|결혼할래|데이트할래)/.test(norm)) {
+          r1 = `ㅋㅋㅋ 야 갑자기 무슨 직진 고백이야?! 일단 오늘 한 잔 더 마시고 생각해 볼게 ㅎㅎ`;
+        } else if (mentioned && /(한잔|마실래|마시자|같이놀|조용|기분어때|심심)/.test(norm)) {
           r1 = /(조용)/.test(norm)
-            ? `응? 그냥 잠깐 멍 때리고 있었어ㅋㅋ 왜 나 심심해 보였냐?`
+            ? `응? 그냥 바다 보고 멍 때리고 있었어ㅋㅋ 왜 나 보고 싶었냐?`
             : `어 완전 좋지!! 얼른 잔 채워 봐 같이 짠하자 🍶`;
         }
-        // 5) 연애 / 남친·여친 다툼 / 썸 / 고백 / 이별 (여자친구, 남자친구, 싸웠어 등 모두 포함!)
+        // 9) 연애 / 남친·여친 다툼 / 썸 / 고백 / 이별
         else if (/(여자친구|남자친구|여친|남친|애인|썸|소개팅|연애|짝사랑|고백|헤어졌|이별|차였|읽씹|안읽씹|싸웠|다투|화해)/.test(norm)) {
           dialogState.activeTopic = 'love';
           if (/(싸웠|다투|화났|서운)/.test(norm)) {
@@ -14735,8 +14769,8 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
             r1 = `오 연애 얘기 나온다 ㅋㅋㅋ 요즘 만나는 사람 있어? 솔직하게 말해봐!`;
           }
         }
-        // 6) 추천 요청 ("영화 추천", "노래 추천", "메뉴 추천", "뭐 먹지")
-        else if (/(추천|뭐먹|뭐시킬|뭐볼|뭐듣|뭐할|어디갈)/.test(norm)) {
+        // 10) 추천 요청
+        else if (/(추천|뭐먹|뭐시킬|뭐볼|뭐듣|어디갈)/.test(norm)) {
           dialogState.activeTopic = 'recommend';
           if (/(영화|드라마|넷플|웹툰)/.test(norm)) {
             r1 = `요즘 가볍게 웃기 좋은 코미디나 몰입감 쩌는 스릴러 영화 추천! 너는 무슨 장르 좋아해?`;
@@ -14750,7 +14784,7 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
               : `여긴 대방어회랑 김치수제비, 아귀간 소금김밥이 진짜 맛있어! 마라탕도 국물 끝내주고!`;
           }
         }
-        // 7) 직장 / 이직 / 퇴사 / 야근 / 학교 / 돈 / 투자
+        // 11) 직장 / 이직 / 학교 / 돈 / 주식
         else if (/(회사|직장|상사|팀장|야근|퇴근|출근|월요일|이직|퇴사|알바|학교|시험|과제|취업|면접|합격|돈|월급|주식|코인|로또|스트레스|힘들|지쳐|짜증|열받)/.test(norm)) {
           dialogState.activeTopic = 'work';
           if (/(이직|퇴사)/.test(norm)) {
@@ -14767,7 +14801,7 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
             if (secondary) r2 = `맞아, 적당히 흘려버릴 건 흘려야 본인이 덜 힘들더라.`;
           }
         }
-        // 8) 날씨 / 계절 / 하늘 / 비 / 눈 / 춥다 / 덥다
+        // 12) 날씨 / 분위기 / 맛집
         else if (/(날씨|춥|추워|덥|더워|비온|비오|눈온|눈오|바람|하늘|별|달)/.test(norm)) {
           dialogState.activeTopic = 'weather';
           r1 = /(춥|추워|쌀쌀)/.test(norm)
@@ -14775,38 +14809,23 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
             : /(비|눈)/.test(norm)
               ? `이렇게 비나 눈 오는 날 술집에 앉아 있는 게 진짜 감성 최고지 ㅋㅋ`
               : `오늘 밤 날씨 딱 선선해서 술 마시기 너무 좋다!`;
+        } else if (/(여기|포차|가게|분위기|인테리어|뷰|야경|맛집)/.test(norm) && /(좋|예쁘|멋|맛있|괜찮|맛집|최고|대박|어때)/.test(norm)) {
+          r1 = `여긴 진짜 야경도 예쁘고 안주 퀄리티가 미쳤어! 단골 될 수밖에 없음 ㅋㅋ`;
         }
-        // 9) 반려동물 / 운동 / 건강 / 아픔 / 취기
+        // 13) 반려동물 / 운동 / 건강 / 칭찬 / 음식 / 주말 / 인사 / 기분
         else if (/(강아지|댕댕이|고양이|냥이|반려동물)/.test(norm)) {
-          dialogState.activeTopic = 'pets';
           r1 = `아 나도 강아지·고양이 너무 좋아해! 나중에 사진 있으면 꼭 보여줘 ㅠㅠ`;
         } else if (/(운동|헬스|러닝|다이어트|살쪄|살찐|살빼)/.test(norm)) {
-          r1 = /(다이어트|살)/.test(norm)
-            ? `야 지금 딱 보기 좋은데 무슨 다이어트야ㅋㅋ 오늘은 맛있게 먹고 내일부터 뛰자!`
-            : `오 운동 열심히 하네 멋있다! 체력 좋아서 오늘 밤 끝까지 버티겠는데? ㅋㅋ`;
+          r1 = /(다이어트|살)/.test(norm) ? `야 지금 딱 보기 좋은데 무슨 다이어트야ㅋㅋ 오늘은 맛있게 먹고 내일부터 뛰자!` : `오 운동 열심히 하네 멋있다! 체력 좋아서 오늘 밤 끝까지 버티겠는데? ㅋㅋ`;
         } else if (/(아파|두통|감기|속쓰|졸려|밤새|피곤|취했|어지러)/.test(norm)) {
-          dialogState.activeTopic = 'health';
-          r1 = /(취했|어지러|아파|두통|속쓰)/.test(norm)
-            ? `어이구 괜찮아? 무리하지 말고 냉수 마시거나 편의점 가서 헛개수 하나 사 마실래?`
-            : `어제 무리해서 엄청 피곤하구나 ㅠㅠ 조금만 더 놀다가 일찍 들어가서 푹 자!`;
-        }
-        // 10) 칭찬 / 외모 / 옷 / 사진
-        else if (/(예쁘|이쁘|예뻐|이뻐|잘생|멋있|멋지|귀엽|귀여|옷|스타일|머리|사진|셀카)/.test(norm)) {
-          r1 = /(사진|셀카)/.test(norm)
-            ? `오 여기 조명 딱 좋은데 다같이 한 장 찍을까?!`
-            : `에이 고마워 ㅎㅎ 너도 오늘 스타일 엄청 잘 어울리고 멋있어!`;
-        }
-        // 11) 음식 / 배고픔 / 주말
-        else if (/(배고|배불|맛있|음식|안주|치킨|피자|떡볶이|라면|방어|마라탕|스테이크|케이크)/.test(norm)) {
-          dialogState.activeTopic = 'food';
-          r1 = /(배불|배터)/.test(norm)
-            ? `진짜 배부르지 ㅋㅋ 잠깐 숨 좀 돌리면서 천천히 마시자!`
-            : `맞아 지금 딱 먹기 좋을 때야! 테이블에 있는 안주 먹거나 메뉴판에서 하나 더 시킬래?`;
+          r1 = /(취했|어지러|아파|두통|속쓰)/.test(norm) ? `어이구 괜찮아? 무리하지 말고 냉수 마시거나 편의점 가서 헛개수 하나 사 마실래?` : `어제 무리해서 엄청 피곤하구나 ㅠㅠ 조금만 더 놀다가 일찍 들어가서 푹 자!`;
+        } else if (/(예쁘|이쁘|예뻐|이뻐|잘생|멋있|멋지|귀엽|귀여|옷|스타일|머리|사진|셀카)/.test(norm)) {
+          r1 = /(사진|셀카)/.test(norm) ? `오 여기 조명 딱 좋은데 다같이 한 장 찍을까?!` : `에이 고마워 ㅎㅎ 너도 오늘 스타일 엄청 잘 어울리고 멋있어!`;
+        } else if (/(배고|배불|맛있|음식|안주|치킨|피자|떡볶이|라면|방어|마라탕|스테이크|케이크)/.test(norm)) {
+          r1 = /(배불|배터)/.test(norm) ? `진짜 배부르지 ㅋㅋ 잠깐 숨 좀 돌리면서 천천히 마시자!` : `맞아 지금 딱 먹기 좋을 때야! 테이블에 있는 안주 먹거나 메뉴판에서 하나 더 시킬래?`;
         } else if (/(주말|불금|내일|계획)/.test(norm)) {
           r1 = `주말엔 밀린 잠 좀 자고 맛있는 거 먹으러 다닐까 해! 너는 주말에 뭐 할 거야?`;
-        }
-        // 12) 인사 / 고마움 / 미안함 / 기분좋음 / 우울함
-        else if (/^(안녕|하이|ㅎㅇ|반가|왔어|안뇽|헬로)/.test(norm)) {
+        } else if (/^(안녕|하이|ㅎㅇ|반가|왔어|안뇽|헬로)/.test(norm)) {
           r1 = pickClean([`어 ${appState.myName} 왔어?! 기다리고 있었어 얼른 앉아~`, `반가워! 오늘 오는 길 안 힘들었어?`]);
           if (secondary) r2 = `드디어 다 모였네 오늘 재밌게 놀자!`;
         } else if (/(고마워|고맙|감사|미안|죄송)/.test(norm)) {
@@ -14817,32 +14836,35 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
           dialogState.activeTopic = 'sad';
           r1 = `무슨 안 좋은 일 있었어? 말하기 편하면 나한테 다 털어놔도 돼, 같이 들어줄게.`;
         }
-        // 13) 직전 대화 주제(`activeTopic`) 이어가는 후속 발화 ("그래서 아직 화해 못 했어", "진짜 너무 짜증났어", "어제 밤에 그랬어")
+        // 14) 직전 대화 이어가기
         else if (dialogState.activeTopic === 'love' && /(화해|연락|카톡|문자|말|풀|먼저|어제|그제|아직|속상|미안)/.test(norm)) {
           r1 = `진짜 속상했겠다... 근데 서로 시간 조금만 지나면 마음 풀릴 거니까 너무 자책하지 마!`;
           if (secondary) r2 = `맞아, 진심 담아서 톡 한 줄 보내면 상대방도 알 거야.`;
         } else if (dialogState.activeTopic === 'work' && /(그만|버텨|연봉|야근|사람|다시|어제|오늘|내일|힘드)/.test(norm)) {
           r1 = `진짜 버티는 것도 능력이라지만 몸 상할 정도면 한 번쯤 진지하게 고민해 볼 필요도 있지...`;
         } else if (/^(왜|왜\?|진짜|진짜\?|ㄹㅇ|헐|대박|응|ㅇㅇ|어|맞아|아니|ㄴㄴ|그래서|어떻게|설마)/.test(norm) && msg.length <= 14) {
-          if (/^(아니|ㄴㄴ)/.test(norm)) {
-            r1 = `어 아니었어? 그럼 네 원래 생각은 어떤 건데?`;
-          } else if (/^(왜|진짜|설마|그래서|어떻게)/.test(norm)) {
-            r1 = `그냥 내 경험상 그렇더라고 ㅋㅋ 너도 비슷한 일 겪어봤어?`;
-          } else {
-            r1 = `그치 내 말이 맞지? ㅋㅋ 역시 우리 통한다니까`;
-          }
+          if (/^(아니|ㄴㄴ)/.test(norm)) r1 = `어 아니었어? 그럼 네 원래 생각은 어떤 건데?`;
+          else if (/^(왜|진짜|설마|그래서|어떻게)/.test(norm)) r1 = `그냥 내 경험상 그렇더라고 ㅋㅋ 너도 비슷한 일 겪어봤어?`;
+          else r1 = `그치 내 말이 맞지? ㅋㅋ 역시 우리 통한다니까`;
         }
-        // 14) 그 외 질문문 / 감탄 / 평서문 -> 어조에 맞춰 동문서답 없이 자연스럽게 응답
-        else if (msg.includes('?') || /(할까|어때|좋을까|맞아|알아|있어|없어|될까|무슨|뭐야|누구|어디|언제)/.test(norm)) {
+        // 15) "할까 말까 / 괜찮을까 / 어떨까" 같은 선택·의견 질문에만 조언!
+        else if (/(할까|될까|갈까|살까|먹을까|어떨까|좋을까|괜찮을까)/.test(norm)) {
           r1 = pickClean([
-            `음 나는 네 생각대로 해보는 거 완전 찬성! 혹시 망설여지는 이유라도 있어?`,
-            `글쎄, 네가 더 마음 가는 쪽으로 선택하는 게 후회 없을 것 같은데!`,
-            `오 괜찮은 생각인 듯? 바로 해봐도 좋겠다!`
+            `음 나는 네가 하고 싶은 대로 해보는 거 완전 찬성! 혹시 망설여지는 이유라도 있어?`,
+            `글쎄, 네가 더 마음 가는 쪽으로 선택하는 게 후회 없을 것 같은데!`
+          ]);
+        }
+        // 16) 그 외 일반 질문("왜?/어떻게?/뭐야?") -> 헛소리 조언 대신 자연스러운 되묻기/응답!
+        else if (msg.includes('?') || /(누구|어디|언제|어떻게|무슨|뭐야|알아|있어|없어)/.test(norm)) {
+          r1 = pickClean([
+            `음 글쎄, 나도 그건 정확히는 잘 모르겠네 ㅋㅋ 갑자기 왜 궁금해졌어?`,
+            `어 나도 그거 궁금했어! 혹시 너 뭐 알고 있는 거 있어?`,
+            `글쎄? 상황에 따라 다를 것 같은데, 무슨 일 때문에 물어본 거야?`
           ]);
         } else if (/(안|못|싫|별로|망|실패|아쉽|귀찮|어렵)/.test(norm)) {
           r1 = pickClean([
             `아이고 그거 참 아쉽네... 다음엔 분명 더 잘 될 거야 너무 신경 쓰지 마!`,
-            `진짜 귀찮고 번거롭긴 했겠다, 오늘은 그냥 잊어버리고 편하게 쉬자!`
+            `진짜 번거롭긴 했겠다, 오늘은 그냥 잊어버리고 편하게 쉬자!`
           ]);
         } else {
           r1 = pickClean([
@@ -14859,7 +14881,7 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
         return result;
       }
 
-      // ==================== 4. 통합 채팅 핸들러 (방명록 즉시 등록 + 모든 명령어 + 막힘없는 대화) ====================
+      // ==================== 4. 통합 채팅 핸들러 ====================
       window.handleChatSubmit = function (e) {
         if (e && e.preventDefault) e.preventDefault();
         const input = document.getElementById('chatInput');
@@ -14872,7 +14894,7 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
         const lower = text.toLowerCase();
         const isEng = !/[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(text) && /[a-zA-Z]/.test(text);
 
-        // 1) "방명록: 오늘 재밌었다" 또는 "방명록 남기기 ..." 채팅창 즉시 등록!
+        // 1) "방명록: 오늘 재밌었다" 즉시 등록
         const gbMatch = text.match(/^방명록\s*[:：]\s*(.+)$/i) || text.match(/^방명록\s+(?:남기기|등록|쓰기)\s+(.+)$/i) || text.match(/^방명록\s+(.+)$/i);
         if (gbMatch && gbMatch[1] && !/^(보기|열기|열어|확인)/.test(gbMatch[1].trim())) {
           const noteContent = gbMatch[1].trim();
@@ -14898,46 +14920,37 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
           return false;
         }
 
-        // 사용자 말풍선 & 채팅 로그 출력
         appendLocalChat(appState.myName, text, 'me');
-        if (!appState.inRestroom && !appState.inConvenienceStore) {
-          showSeatSpeechBubble('me', text);
-        }
+        if (!appState.inRestroom && !appState.inConvenienceStore) showSeatSpeechBubble('me', text);
 
         // 2) 강퇴 / 복구
         if (norm.includes('강퇴') || norm.includes('내보내') || /^(kick)\s+/i.test(lower)) {
           const seats = getSeatedCompanions();
           const idx = seats.findIndex(p => p && (norm.includes(p.shortName) || lower.includes(p.style)));
           if (idx !== -1) window.kickCharacterAtSeat(idx);
-          else showToastMsg(isEng ? 'Please include a character name (e.g. kick marcus)' : '강퇴할 캐릭터 이름을 함께 적어주세요!');
+          else showToastMsg(isEng ? 'Please include a character name' : '강퇴할 캐릭터 이름을 함께 적어주세요!');
           return false;
         }
         if (/(복구|다시불러|자리채워)/.test(norm) || /(restore seats|bring everyone back)/.test(lower)) {
-          window.restoreAllKickedSeats();
-          return false;
+          window.restoreAllKickedSeats(); return false;
         }
 
         // 3) 멤버 부르기/교체
         if (/(불러|와줘|초대|앉혀|교체|바꿔)/.test(norm) || /^(invite|call|bring|swap)\s+/i.test(lower)) {
           const targetChar = CHARACTER_STYLES.find(c => norm.includes(c.name) || lower.includes(c.id));
-          if (targetChar) {
-            window.swapSeatCharacter(Math.floor(Math.random() * 3), targetChar.id);
-            return false;
-          }
+          if (targetChar) { window.swapSeatCharacter(Math.floor(Math.random() * 3), targetChar.id); return false; }
         }
 
         // 4) 편의점 내부 명령어
         if (appState.inConvenienceStore) {
-          if (/(다녀왔|복귀|나갈|자리로|돌아갈|왔어|나왔|포차로|가자)/.test(norm) || /(go back|return|leave store|back to table)/.test(lower)) {
-            window.returnFromConvenienceStore(); return false;
-          }
+          if (/(다녀왔|복귀|나갈|자리로|돌아갈|왔어|나왔|포차로|가자)/.test(norm) || /(go back|return|leave store|back to table)/.test(lower)) { window.returnFromConvenienceStore(); return false; }
           if (norm.includes('헛개') || lower.includes('hutgae')) { window.buyConvenienceItem('hutgae', false); return false; }
           if (norm.includes('초코에몽') || lower.includes('choco')) { window.buyConvenienceItem('chocoemong', false); return false; }
           if (norm.includes('아이스크림') || norm.includes('메로나') || lower.includes('ice cream')) { window.buyConvenienceItem('icecream', false); return false; }
           if (norm.includes('상쾌환')) { window.buyConvenienceItem('sangkwaehwan', true); return false; }
         }
 
-        // 5) 화장실 출입 (단, "화장실 청소" 같은 일반 단어 오인식 방지)
+        // 5) 화장실 출입
         if (appState.inRestroom && (/(다녀왔|복귀|나갈|자리로|돌아갈|왔어|나왔)/.test(norm) || /(go back|return|leave|back to table)/.test(lower))) {
           window.returnFromRestroomToTable(); return false;
         }
@@ -14954,9 +14967,7 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
           seated.forEach((p, idx) => {
             if (!p) return;
             const sName = p.shortName || p.name;
-            if (norm.includes(sName) || lower.includes(p.style) || lower.includes(sName.toLowerCase())) {
-              mentioned.push({ seatNum: idx + 1, person: p });
-            }
+            if (norm.includes(sName) || lower.includes(p.style) || lower.includes(sName.toLowerCase())) mentioned.push({ seatNum: idx + 1, person: p });
           });
           const isSolo = /(혼자|나만|나혼자)/.test(norm) || lower.includes('alone');
           const comps = isSolo ? [] : (mentioned.length > 0 ? mentioned : seated.map((p, idx) => (p ? { seatNum: idx + 1, person: p } : null)).filter(Boolean));
@@ -14986,19 +14997,10 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
         }
 
         // 8) 계산 / 메뉴 / 서비스 / 짠 / 소맥 / 안주 먹기
-        if (/(계산이요|사장님계산|영수증)/.test(norm) || norm === '계산' || /(check please|bill please|pay the bill)/.test(lower)) {
-          window.triggerCheckoutFromButton(); return false;
-        }
-        if (/(메뉴판|차림표|안주주문|술주문)/.test(norm) || ['주문', '메뉴', 'menu', 'order food'].includes(lower.trim())) {
-          window.openMenuModal(); return false;
-        }
-        if (/(사장님서비스|소믈리에서비스|서비스줘|서비스주세요)/.test(norm) || norm === '서비스') {
-          window.summonChefService(); return false;
-        }
-        if (/(소맥타|소맥말|황금소맥)/.test(norm) || norm === '소맥' || lower.includes('somaek')) {
-          if (appState.isParisMode) window.drinkChampagne(); else window.openDiySomaekModal();
-          return false;
-        }
+        if (/(계산이요|사장님계산|영수증)/.test(norm) || norm === '계산' || /(check please|bill please|pay the bill)/.test(lower)) { window.triggerCheckoutFromButton(); return false; }
+        if (/(메뉴판|차림표|안주주문|술주문)/.test(norm) || ['주문', '메뉴', 'menu', 'order food'].includes(lower.trim())) { window.openMenuModal(); return false; }
+        if (/(사장님서비스|소믈리에서비스|서비스줘|서비스주세요)/.test(norm) || norm === '서비스') { window.summonChefService(); return false; }
+        if (/(소맥타|소맥말|황금소맥)/.test(norm) || norm === '소맥' || lower.includes('somaek')) { if (appState.isParisMode) window.drinkChampagne(); else window.openDiySomaekModal(); return false; }
         if (appState.isParisMode && (/(샴페인|축배)/.test(norm) || lower === 'champagne')) { window.drinkChampagne(); return false; }
         if (appState.isParisMode && (/(와인|짠|건배)/.test(norm) || ['cheers', 'wine', 'sante'].includes(lower))) { window.drinkRedWine(); return false; }
         if (!appState.isParisMode && (/(소주짠|다같이짠|원샷|건배)/.test(norm) || ['짠', '소주', 'cheers', 'bottoms up'].includes(lower))) { window.cheersAll(); return false; }
@@ -15013,12 +15015,9 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
           return false;
         }
 
-        const aiSeats = getSeatedCompanions()
-          .map((p, idx) => (p && p.isAI ? { p, seat: idx + 1 } : null))
-          .filter(Boolean);
-
+        const aiSeats = getSeatedCompanions().map((p, idx) => (p && p.isAI ? { p, seat: idx + 1 } : null)).filter(Boolean);
         if (aiSeats.length === 0) {
-          appendLocalChat('시스템', '💡 현재 테이블에 AI 친구가 비어 있어요. 상단 [👥 AI 채움] 또는 [🔄 빈자리 복구]를 누르면 친구들과 대화할 수 있습니다!', 'system');
+          appendLocalChat('시스템', '💡 현재 자리에 AI 친구가 없어요. 상단 [👥 AI 채움] 또는 [🔄 빈자리 복구]를 눌러보세요!', 'system');
           return false;
         }
 
@@ -15030,9 +15029,7 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
             setTimeout(() => {
               const sNum = r.seat || aiSeats[0].seat;
               const spName = r.name || aiSeats[0].p.shortName;
-              if (!appState.inRestroom && !appState.inConvenienceStore) {
-                showSeatSpeechBubble(sNum, r.text);
-              }
+              if (!appState.inRestroom && !appState.inConvenienceStore) showSeatSpeechBubble(sNum, r.text);
               appendLocalChat(spName, r.text, 'other');
               dialogState.history.push({ speaker: spName, text: r.text });
               dialogState.lastAiLine = r.text;
@@ -15049,18 +15046,12 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
                 return `- seat: ${s.seat}, name: "${s.p.shortName}", origin: "${bio.originEN}", age: ${bio.age}, mbti: ${bio.mbti}`;
               }).join('\n');
               const transcript = dialogState.history.map(h => `${h.speaker}: ${h.text}`).join('\n');
-              const langRule = isEng
-                ? 'Reply strictly in casual, natural spoken ENGLISH matching the user message!'
-                : '자연스러운 한국어 친구 구어체(반말/친근한 말투)로 대답하세요.';
+              const langRule = isEng ? 'Reply strictly in casual, natural spoken ENGLISH!' : '자연스러운 한국어 친구 구어체로 대답하세요.';
               const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(activeKey)}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                  systemInstruction: {
-                    parts: [{
-                      text: `${langRule} Directly answer what the user asked or said with zero off-topic replies. Seated characters:\n${seatDesc}\nReturn pure JSON array only: [{"seat": number, "name": "name", "text": "reply"}]`
-                    }]
-                  },
+                  systemInstruction: { parts: [{ text: `${langRule} Directly answer what the user asked or said with zero off-topic replies. Seated characters:\n${seatDesc}\nReturn pure JSON array only: [{"seat": number, "name": "name", "text": "reply"}]` }] },
                   contents: [{ role: 'user', parts: [{ text: transcript }] }],
                   generationConfig: { temperature: 0.85, responseMimeType: 'application/json' }
                 })
@@ -15069,10 +15060,7 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
                 const data = await res.json();
                 const rawJson = (data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]').replace(/```json|```/gi, '').trim();
                 const parsed = JSON.parse(rawJson);
-                if (Array.isArray(parsed) && parsed.length > 0) {
-                  deliverReplies(parsed.slice(0, 2));
-                  return;
-                }
+                if (Array.isArray(parsed) && parsed.length > 0) { deliverReplies(parsed.slice(0, 2)); return; }
               }
             } catch (err) {}
             deliverReplies(isEng ? replyInEnglishV14(text, aiSeats) : replyInKoreanV14(text, aiSeats));
@@ -15088,14 +15076,8 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
       if (chatFormEl) {
         chatFormEl.onsubmit = function (ev) { return window.handleChatSubmit(ev); };
       }
-
-      const chatHelpDiv = document.querySelector('.pocha-chat-section .chat-meta-bar > div:last-child');
-      if (chatHelpDiv) {
-        chatHelpDiv.innerHTML = `
-          💡 <strong style="color:#fde68a;">방명록: 오늘 재밌었다</strong> · 한국어/English 자유대화 · 아이스크림 사러갈래?
-        `;
-      }
     })();
+  </script>
   </script>
 <!-- 카카오페이 후원 버튼 (심플 버전) -->
 <div class="donate-wrapper">
