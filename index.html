@@ -11639,6 +11639,212 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
       loopRealPubBg();
     })();
   </script>
+  <!-- ==================== 31. REAL PUB CHAIRS & PROPER SEATING ALIGNMENT V10.3 ==================== -->
+  <script>
+    (function installPubChairsAndSeatingV10_3() {
+      if (window.__POCHA_V103_CHAIRS__) return;
+      window.__POCHA_V103_CHAIRS__ = true;
+
+      // 1. 테이블 곡선에 맞춘 실제 착석 위치 교정 + 의자 레이어링 CSS
+      const chairCss = document.createElement('style');
+      chairCss.textContent = `
+        /* 맞은편 3명이 테이블 곡선 뒤로 자연스럽게 들어가 앉도록 배치 */
+        .seats-top-grid {
+          margin-top: 22px !important;
+          margin-bottom: -26px !important;
+          z-index: 12 !important;
+        }
+        .seat-center-lift {
+          transform: translateY(10px) !important;
+        }
+        .seat-side-drop {
+          transform: translateY(48px) !important;
+        }
+        .seat-unit {
+          position: relative !important;
+        }
+        .portrait-slot {
+          position: relative !important;
+          z-index: 3 !important;
+        }
+        .seat-chair-back {
+          position: absolute;
+          bottom: -6px;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 142px;
+          height: 144px;
+          z-index: 1;
+          pointer-events: none;
+          filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.72));
+        }
+        .seat-chair-back.my-chair {
+          width: 162px;
+          height: 160px;
+          bottom: -8px;
+        }
+        /* 이름표가 테이블에 가려지지 않고 인물 가슴 앞쪽에 깔끔하게 위치 */
+        .seats-top-grid .seat-badge-default,
+        .seats-top-grid .seat-badge-hunt,
+        .seats-top-grid .seat-badge-live,
+        .seats-top-grid .seat-badge-empty {
+          position: relative !important;
+          z-index: 12 !important;
+          margin-top: -26px !important;
+        }
+        .bottom-my-row {
+          margin-top: -18px !important;
+          z-index: 22 !important;
+        }
+        .bottom-my-row .my-name-pill {
+          position: relative !important;
+          z-index: 12 !important;
+          margin-top: -16px !important;
+        }
+
+        /* 모바일 화면 비율 맞춤 */
+        @media (max-width: 1023px) {
+          .seats-top-grid {
+            margin-top: 12px !important;
+            margin-bottom: -16px !important;
+          }
+          .seat-center-lift {
+            transform: translateY(5px) !important;
+          }
+          .seat-side-drop {
+            transform: translateY(22px) !important;
+          }
+          .seat-chair-back {
+            width: 82px !important;
+            height: 84px !important;
+            bottom: -4px !important;
+          }
+          .seat-chair-back.my-chair {
+            width: 96px !important;
+            height: 98px !important;
+            bottom: -4px !important;
+          }
+          .seats-top-grid .seat-badge-default,
+          .seats-top-grid .seat-badge-hunt,
+          .seats-top-grid .seat-badge-live,
+          .seats-top-grid .seat-badge-empty {
+            margin-top: -16px !important;
+          }
+          .bottom-my-row {
+            margin-top: -10px !important;
+          }
+          .bottom-my-row .my-name-pill {
+            margin-top: -10px !important;
+          }
+        }
+      `;
+      document.head.appendChild(chairCss);
+
+      // 2. 빈티지 가죽 펍 의자 / 3차 파리 골드 벨벳 의자 SVG 생성기
+      function createChairBackSVG(uid, isParis, isMyChair) {
+        if (isParis) {
+          return `
+            <svg viewBox="0 0 150 150" style="width:100%;height:100%;">
+              <defs>
+                <linearGradient id="velvet_${uid}" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#881337"/>
+                  <stop offset="55%" stop-color="#4c0519"/>
+                  <stop offset="100%" stop-color="#27030e"/>
+                </linearGradient>
+                <linearGradient id="goldFrame_${uid}" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#b45309"/>
+                  <stop offset="50%" stop-color="#fde047"/>
+                  <stop offset="100%" stop-color="#92400e"/>
+                </linearGradient>
+              </defs>
+              <!-- 골드 등받이 프레임 -->
+              <path d="M 22,148 L 22,58 C 22,18 128,18 128,58 L 128,148" fill="none" stroke="url(#goldFrame_${uid})" stroke-width="5.5" stroke-linecap="round"/>
+              <!-- 버건디 벨벳 쿠션 -->
+              <path d="M 26,144 L 26,60 C 26,24 124,24 124,60 L 124,144 Z" fill="url(#velvet_${uid})"/>
+              <!-- 퀄팅 디테일 -->
+              <path d="M 48,40 L 48,142 M 75,34 L 75,142 M 102,40 L 102,142" stroke="rgba(0,0,0,0.38)" stroke-width="1.5"/>
+              <path d="M 28,60 C 28,27 122,27 122,60" fill="none" stroke="rgba(255,230,180,0.28)" stroke-width="1.6"/>
+              ${!isMyChair ? `<rect x="26" y="138" width="98" height="12" rx="4" fill="#1e1b24"/>` : ''}
+            </svg>
+          `;
+        }
+
+        // 1차·2차 빈티지 다크 브라운/차콜 가죽 펍 체어
+        return `
+          <svg viewBox="0 0 150 150" style="width:100%;height:100%;">
+            <defs>
+              <linearGradient id="leather_${uid}" x1="0.2" y1="0" x2="0.8" y2="1">
+                <stop offset="0%" stop-color="#422c24"/>
+                <stop offset="48%" stop-color="#271a16"/>
+                <stop offset="100%" stop-color="#130c0a"/>
+              </linearGradient>
+              <linearGradient id="steel_${uid}" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#334155"/>
+                <stop offset="50%" stop-color="#94a3b8"/>
+                <stop offset="100%" stop-color="#1e293b"/>
+              </linearGradient>
+            </defs>
+            <!-- 스틸 프레임 기둥 & 등받이 바 -->
+            <path d="M 24,148 L 24,62 C 24,28 126,28 126,62 L 126,148" fill="none" stroke="url(#steel_${uid})" stroke-width="6" stroke-linecap="round"/>
+            <!-- 폭신한 가죽 등받이 쿠션 -->
+            <rect x="27" y="40" width="96" height="94" rx="22" fill="url(#leather_${uid})" stroke="#573a30" stroke-width="1.4"/>
+            <!-- 가죽 상단 조명 반사광 -->
+            <path d="M 38,44 Q 75,38 112,44" fill="none" stroke="rgba(255, 220, 190, 0.28)" stroke-width="2" stroke-linecap="round"/>
+            <!-- 세로 턱(Tuck) 스티치 쿠션 라인 -->
+            <line x1="51" y1="45" x2="51" y2="128" stroke="rgba(0,0,0,0.45)" stroke-width="1.8"/>
+            <line x1="75" y1="44" x2="75" y2="128" stroke="rgba(0,0,0,0.45)" stroke-width="1.8"/>
+            <line x1="99" y1="45" x2="99" y2="128" stroke="rgba(0,0,0,0.45)" stroke-width="1.8"/>
+            <!-- 양옆 팔걸이 / 프레임 날개 -->
+            <path d="M 16,104 L 30,104 L 30,113 L 16,113 Z" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1"/>
+            <path d="M 120,104 L 134,104 L 134,113 L 120,113 Z" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1"/>
+            <!-- 의자 방석 상단 -->
+            <rect x="24" y="130" width="102" height="18" rx="6" fill="#1a110e" stroke="#3f2b24" stroke-width="1.2"/>
+          </svg>
+        `;
+      }
+
+      // 3. 4개 좌석(10시, 12시, 2시, 나) 뒤에 의자 요소 삽입 및 테마 동기화
+      function ensureAndRenderChairs() {
+        const isParis = Boolean(appState.isParisMode);
+
+        [1, 2, 3].forEach(seatNum => {
+          const portraitSlot = document.getElementById(`seatPortrait-${seatNum}`);
+          if (!portraitSlot || !portraitSlot.parentElement) return;
+          const unit = portraitSlot.parentElement;
+
+          let chairEl = document.getElementById(`seatChairBack-${seatNum}`);
+          if (!chairEl) {
+            chairEl = document.createElement('div');
+            chairEl.id = `seatChairBack-${seatNum}`;
+            chairEl.className = 'seat-chair-back';
+            unit.insertBefore(chairEl, portraitSlot);
+          }
+          chairEl.innerHTML = createChairBackSVG(`s${seatNum}`, isParis, false);
+        });
+
+        const mySlot = document.getElementById('myPortraitContainer');
+        if (mySlot && mySlot.parentElement) {
+          const myUnit = mySlot.parentElement;
+          let myChairEl = document.getElementById('seatChairBack-me');
+          if (!myChairEl) {
+            myChairEl = document.createElement('div');
+            myChairEl.id = 'seatChairBack-me';
+            myChairEl.className = 'seat-chair-back my-chair';
+            myUnit.insertBefore(myChairEl, mySlot);
+          }
+          myChairEl.innerHTML = createChairBackSVG('me', isParis, true);
+        }
+      }
+
+      const _prevRenderV103 = renderAllVisuals;
+      renderAllVisuals = function () {
+        _prevRenderV103();
+        ensureAndRenderChairs();
+      };
+
+      ensureAndRenderChairs();
+    })();
+  </script>
 <!-- 카카오페이 후원 버튼 (심플 버전) -->
 <div class="donate-wrapper">
   <a 
