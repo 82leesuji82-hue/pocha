@@ -15619,5 +15619,264 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
     }
   })();
 </script>
+  <!-- ==================== 38. ROUND SWITCHER (1차가기 · 2차가기 · 3차가기) V16.0 ==================== -->
+<script>
+  (function installRoundSwitcherV16() {
+    if (window.__POCHA_V16_ROUNDS__) return;
+    window.__POCHA_V16_ROUNDS__ = true;
+
+    const roundCss = document.createElement('style');
+    roundCss.textContent = `
+      .top-pill-r1 { background: rgba(15, 23, 42, 0.92) !important; border-color: #38bdf8 !important; color: #bae6fd !important; }
+      .top-pill-r2 { background: rgba(20, 45, 36, 0.94) !important; border-color: #4ade80 !important; color: #bbf7d0 !important; }
+      .top-pill-r3 { background: rgba(49, 27, 75, 0.94) !important; border-color: #fbbf24 !important; color: #fde68a !important; }
+      .round-pill-active {
+        box-shadow: 0 0 12px rgba(251, 191, 36, 0.75) !important;
+        border-width: 2px !important;
+        filter: brightness(1.15);
+      }
+      .m-quick-chip.round-active {
+        background: linear-gradient(90deg, #f59e0b, #d97706) !important;
+        color: #0f172a !important;
+        border-color: #fef08a !important;
+      }
+    `;
+    document.head.appendChild(roundCss);
+
+    // 1. 상단 버튼 바(.sky-btn-group)에 [🌉 1차가기] [🎄 2차가기] [🗼 3차가기] 추가
+    const skyBtnGroup = document.querySelector('.sky-btn-group');
+    if (skyBtnGroup && !document.getElementById('topRoundBtnGroup')) {
+      const wrap = document.createElement('span');
+      wrap.id = 'topRoundBtnGroup';
+      wrap.style.cssText = 'display:inline-flex;flex-wrap:wrap;gap:5px;';
+      wrap.innerHTML = `
+        <button id="topBtnR1" type="button" onclick="goToRoundNumber(1)" class="top-pill top-pill-r1">🌉 1차가기</button>
+        <button id="topBtnR2" type="button" onclick="goToRoundNumber(2)" class="top-pill top-pill-r2">🎄 2차가기</button>
+        <button id="topBtnR3" type="button" onclick="goToRoundNumber(3)" class="top-pill top-pill-r3">🗼 3차가기</button>
+      `;
+      skyBtnGroup.insertBefore(wrap, skyBtnGroup.firstChild);
+    }
+
+    // 2. 모바일 원터치 퀵 액션 바에도 [🌉 1차가기] [🎄 2차가기] [🗼 3차가기] 배치
+    const quickBar = document.getElementById('mobileQuickActionBar');
+    if (quickBar) {
+      const oldParisBtn = document.getElementById('mqParisBtn');
+      if (oldParisBtn) oldParisBtn.remove();
+
+      if (!document.getElementById('mqBtnR1')) {
+        quickBar.insertAdjacentHTML('beforeend', `
+          <button id="mqBtnR1" type="button" class="m-quick-chip" onclick="goToRoundNumber(1)">🌉 1차가기</button>
+          <button id="mqBtnR2" type="button" class="m-quick-chip" onclick="goToRoundNumber(2)">🎄 2차가기</button>
+          <button id="mqBtnR3" type="button" class="m-quick-chip" onclick="goToRoundNumber(3)">🗼 3차가기</button>
+        `);
+      }
+    }
+
+    // 3. 열린 오버레이/모달 정리 헬퍼
+    function closeOverlaysBeforeRoundChange() {
+      const receipt = document.getElementById('finalReceiptModal');
+      if (receipt) receipt.classList.add('hidden');
+      const menu = document.getElementById('menuModal');
+      if (menu) menu.classList.add('hidden');
+
+      if (appState.inRestroom) {
+        appState.inRestroom = false;
+        const wcOv = document.getElementById('restroomInteriorOverlay');
+        if (wcOv) wcOv.classList.add('hidden');
+      }
+      if (appState.inConvenienceStore) {
+        appState.inConvenienceStore = false;
+        appState.storeCompanions = [];
+        appState.storeBagSummary = [];
+        const stOv = document.getElementById('convenienceStoreOverlay');
+        if (stOv) stOv.classList.add('hidden');
+      }
+      const mySeatEl = document.getElementById('myPortraitContainer');
+      if (mySeatEl) mySeatEl.style.opacity = '1';
+    }
+
+    // 파리 3차 전용 요소 완전히 끄고 1·2차 한국 포차 기본 접시 복원
+    function exitParisArtifactsToKoreanPocha() {
+      appState.isParisMode = false;
+      document.body.classList.remove('paris-body');
+      document.documentElement.classList.remove('paris-mode');
+
+      ['parisEiffelCanvas', 'parisEiffelCanvasV12', 'parisLuxuryBgLayerV12'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      });
+
+      // 파리 전용 메뉴 OFF
+      appState.croissantOrdered = false;     appState.croissantLeft = 0;
+      appState.cheesePlatterOrdered = false; appState.cheesePlatterLeft = 0;
+      appState.redWineOrdered = false;       appState.redWineLeft = 0;
+      appState.champagneOrdered = false;     appState.champagneLeft = 0;
+      appState.steakOrdered = false;         appState.steakLeft = 0;
+      appState.eclairOrdered = false;        appState.eclairLeft = 0;
+      appState.montblancOrdered = false;     appState.montblancLeft = 0;
+
+      // 1·2차 포차 기본 접시 다시 표시
+      ['bangeo', 'kimbap', 'soju', 'beer', 'ramen'].forEach(k => {
+        const el = document.getElementById(`dishSlot-${k}`);
+        if (el) el.classList.remove('hidden');
+      });
+
+      // 테이블 상단 소품 태그 & 액션 버튼 원상복구
+      const centerTag = document.querySelector('#silverRoundTable > div:nth-child(2) > div');
+      if (centerTag) centerTag.textContent = '🥢 수저 · 냅킨 · 소맥스푼';
+      const chatTitle = document.getElementById('chatRoomHeaderTitle');
+      if (chatTitle) chatTitle.textContent = '💬 포차 깊은 대화방';
+      const wcTitle = document.getElementById('wcDoorTitle');
+      if (wcTitle) wcTitle.textContent = '술집 화장실 문';
+
+      const cheersBtn = document.querySelector('.act-cheers');
+      const somaekBtn = document.querySelector('.act-somaek');
+      const chefBtn = document.querySelector('.act-chef');
+      if (cheersBtn) { cheersBtn.textContent = '🍶 소주 짠!'; cheersBtn.onclick = () => window.cheersAll(); }
+      if (somaekBtn) { somaekBtn.textContent = '🌪️ 직접 소맥타기'; somaekBtn.onclick = () => window.openDiySomaekModal(); }
+      if (chefBtn) { chefBtn.textContent = '👨‍🍳 사장님 서비스'; }
+    }
+
+    // 4. 통합 차수 이동 함수 (1차 / 2차 / 3차)
+    window.goToRoundNumber = function (roundNum, fromRemote = false) {
+      closeOverlaysBeforeRoundChange();
+
+      // [1차] 광안리 밤바다 포차
+      if (roundNum === 1) {
+        if (appState.roundNumber === 1 && !appState.isChristmasMode && !appState.isParisMode) {
+          showToastMsg('🌉 이미 1차 광안리 밤바다 포차에 있습니다!');
+          return;
+        }
+        exitParisArtifactsToKoreanPocha();
+        if (typeof applyChristmasAtmosphere === 'function') applyChristmasAtmosphere(false);
+        appState.roundNumber = 1;
+        appState.drunkPct = 0; appState.festivalTriggered = false;
+        const fb = document.getElementById('festivalBanner');
+        if (fb) fb.classList.add('hidden');
+
+        appState.bangeoLeft = 10; appState.kimbapLeft = 8;
+        appState.sojuShotsLeft = 7; appState.beerGlassesLeft = 6;
+        appState.waterLeft = 5; appState.ramenLeft = 5;
+        appState.kimchiSujebiOrdered = true; appState.kimchiSujebiLeft = 6;
+
+        appState.maratangOrdered = false; appState.gyeranmariOrdered = false;
+        appState.pinesherbetOrdered = false; appState.dakggochiOrdered = false;
+        appState.yuringiOrdered = false; appState.tteokOrdered = false; appState.futoOrdered = false;
+
+        appState.billQty = {
+          bangeo: 1, kimbap: 1, soju: 1, beer: 1, kimchiSujebi: 1, serviceRamen: 1
+        };
+
+        renderAllVisuals();
+        if (typeof resizeSkyCanvas === 'function') resizeSkyCanvas();
+        showToastMsg('🌉 1차 [광안리 밤바다 포차]로 이동했습니다! 대방어·김치수제비·소맥 세팅 완료!');
+        appendLocalChat('시스템', '🌉 [1차 이동] 광안리 밤바다 포차에 다시 착석했습니다! 🍶🐟', 'system');
+        if (!fromRemote) sendMultiplayerEvent({ type: 'GO_ROUND_NUM', roundNum: 1 });
+        return;
+      }
+
+      // [2차] 크리스마스 눈 내리는 광안리 포차
+      if (roundNum === 2) {
+        if (appState.roundNumber === 2 && appState.isChristmasMode && !appState.isParisMode) {
+          showToastMsg('🎄 이미 2차 크리스마스 포차에 있습니다!');
+          return;
+        }
+        exitParisArtifactsToKoreanPocha();
+        if (typeof resetForNewParty === 'function') resetForNewParty();
+        appState.kimchiSujebiOrdered = true;
+        appState.kimchiSujebiLeft = 6;
+        appState.billQty.kimchiSujebi = 1;
+
+        const centerTag = document.querySelector('#silverRoundTable > div:nth-child(2) > div');
+        if (centerTag) centerTag.textContent = '🎄 크리스마스 캔들 · 수저 · 소맥스푼';
+        const chatTitle = document.getElementById('chatRoomHeaderTitle');
+        if (chatTitle) chatTitle.textContent = '🎄 2차 크리스마스 포차방';
+
+        renderAllVisuals();
+        if (typeof resizeSkyCanvas === 'function') resizeSkyCanvas();
+        if (!fromRemote) sendMultiplayerEvent({ type: 'GO_ROUND_NUM', roundNum: 2 });
+        return;
+      }
+
+      // [3차] 프랑스 파리 에펠탑 루프탑 와인바
+      if (roundNum === 3) {
+        if (appState.isParisMode) {
+          showToastMsg('🗼 이미 3차 파리 에펠탑 와인바에 도착해 있습니다!');
+          return;
+        }
+        if (typeof window.transitionToParisThirdRound === 'function') {
+          window.transitionToParisThirdRound(fromRemote);
+        }
+      }
+    };
+
+    // 5. 현재 차수 버튼 하이라이트 동기화
+    function updateRoundButtonStates() {
+      const activeRound = appState.isParisMode ? 3 : (appState.isChristmasMode || appState.roundNumber === 2 ? 2 : 1);
+      [1, 2, 3].forEach(n => {
+        const tBtn = document.getElementById(`topBtnR${n}`);
+        if (tBtn) tBtn.classList.toggle('round-pill-active', n === activeRound);
+        const mBtn = document.getElementById(`mqBtnR${n}`);
+        if (mBtn) mBtn.classList.toggle('round-active', n === activeRound);
+      });
+    }
+
+    const _prevRenderV16 = window.renderAllVisuals;
+    window.renderAllVisuals = function () {
+      if (_prevRenderV16) _prevRenderV16();
+      updateRoundButtonStates();
+    };
+    updateRoundButtonStates();
+
+    // 6. 멀티플레이 수신 동기화 (친구 화면도 같이 1차/2차 이동)
+    const _prevHandleMsgV16 = handleIncomingRoomMessage;
+    handleIncomingRoomMessage = function (msg) {
+      if (msg && msg.type === 'GO_ROUND_NUM') {
+        window.goToRoundNumber(msg.roundNum, true);
+        return;
+      }
+      _prevHandleMsgV16(msg);
+    };
+
+    // 7. 채팅 명령어에서도 "1차가기", "2차가기", "3차가기" 정확히 100% 연결
+    const _prevChatV16 = window.handleChatSubmit;
+    window.handleChatSubmit = function (e) {
+      const input = document.getElementById('chatInput');
+      const raw = input ? input.value.trim() : '';
+      const norm = raw.replace(/\s+/g, '');
+
+      if (/^(1차|일차)(가기|가자|이동|가|복귀)?$/.test(norm)) {
+        if (e && e.preventDefault) e.preventDefault();
+        input.value = '';
+        appendLocalChat(appState.myName, raw, 'me');
+        if (!appState.inRestroom && !appState.inConvenienceStore) showSeatSpeechBubble('me', raw);
+        window.goToRoundNumber(1);
+        return false;
+      }
+      if (/^(2차|이차)(가기|가자|이동|가)?$/.test(norm)) {
+        if (e && e.preventDefault) e.preventDefault();
+        input.value = '';
+        appendLocalChat(appState.myName, raw, 'me');
+        if (!appState.inRestroom && !appState.inConvenienceStore) showSeatSpeechBubble('me', raw);
+        window.goToRoundNumber(2);
+        return false;
+      }
+      if (/^(3차|삼차)(가기|가자|이동|가)?$/.test(norm)) {
+        if (e && e.preventDefault) e.preventDefault();
+        input.value = '';
+        appendLocalChat(appState.myName, raw, 'me');
+        if (!appState.inRestroom && !appState.inConvenienceStore) showSeatSpeechBubble('me', raw);
+        window.goToRoundNumber(3);
+        return false;
+      }
+      return _prevChatV16(e);
+    };
+
+    const chatFormEl = document.getElementById('chatForm');
+    if (chatFormEl) {
+      chatFormEl.onsubmit = function (ev) { return window.handleChatSubmit(ev); };
+    }
+  })();
+</script>
 </body>
 </html>
