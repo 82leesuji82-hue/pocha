@@ -15457,5 +15457,167 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
     }
   })();
 </script>
+  <!-- ==================== 37. STORE & RESTROOM FULL-STAGE VISIBILITY FIX V15.1 ==================== -->
+<script>
+  (function installStoreVisibilityFixV15_1() {
+    if (window.__POCHA_V151_STORE_FIX__) return;
+    window.__POCHA_V151_STORE_FIX__ = true;
+
+    const fixStyle = document.createElement('style');
+    fixStyle.textContent = `
+      .pocha-main-card {
+        position: relative !important;
+      }
+
+      /* 편의점 & 화장실을 좁은 #pochaArena가 아니라 .pocha-main-card 전체(채팅창 위 공간 전부)에 시원하게 표시! */
+      #convenienceStoreOverlay,
+      #restroomInteriorOverlay {
+        position: absolute !important;
+        inset: 0 !important;
+        z-index: 55 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: flex-start !important;
+        align-items: center !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        padding: 10px !important;
+      }
+      #convenienceStoreOverlay.hidden,
+      #restroomInteriorOverlay.hidden {
+        display: none !important;
+      }
+
+      .store-realistic-shell,
+      .restroom-stage-card {
+        margin: auto 0 !important;
+        width: 100% !important;
+        flex-shrink: 0 !important;
+      }
+
+      /* 무대 영역이 절대 찌그러지지 않도록 flex-shrink: 0 강제 */
+      .store-scene-stage {
+        flex-shrink: 0 !important;
+        height: 220px !important;
+        min-height: 170px !important;
+      }
+
+      /* 편의점 안 캐릭터 SVG가 어떤 기기에서도 100% 크기로 그려지도록 보정 */
+      #storeCharactersStage {
+        z-index: 12 !important;
+        bottom: 6px !important;
+        gap: 8px !important;
+      }
+      .store-actor-unit {
+        flex-shrink: 0 !important;
+      }
+      .store-actor-avatar {
+        width: 74px !important;
+        height: 84px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+      .store-actor-avatar svg {
+        width: 100% !important;
+        height: 100% !important;
+        display: block !important;
+      }
+
+      /* 편의점 카운터 점원 위치 */
+      #storeClerkUnit {
+        position: absolute;
+        right: 4%;
+        bottom: 42px;
+        width: 64px;
+        height: 74px;
+        z-index: 7;
+        pointer-events: none;
+        filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.55));
+      }
+
+      @media (max-width: 1023px) {
+        .store-scene-stage {
+          height: 172px !important;
+          min-height: 172px !important;
+        }
+        .store-actor-avatar {
+          width: 60px !important;
+          height: 68px !important;
+        }
+        .store-actor-name {
+          font-size: 9.5px !important;
+          padding: 1.5px 7px !important;
+        }
+        #storeClerkUnit {
+          width: 48px;
+          height: 56px;
+          right: 2.5%;
+          bottom: 32px;
+        }
+      }
+    `;
+    document.head.appendChild(fixStyle);
+
+    // 1. 편의점 & 화장실 오버레이를 .pocha-main-card 직계 자식으로 이동 (좁은 아레나 잘림 완벽 해결)
+    const mainCard = document.querySelector('.pocha-main-card');
+    const storeOverlay = document.getElementById('convenienceStoreOverlay');
+    const restroomOverlay = document.getElementById('restroomInteriorOverlay');
+    if (mainCard) {
+      if (storeOverlay) mainCard.appendChild(storeOverlay);
+      if (restroomOverlay) mainCard.appendChild(restroomOverlay);
+    }
+
+    // 2. 편의점 카운터 뒤에 상주하는 점원 캐릭터 추가
+    const storeStageEl = document.querySelector('.store-scene-stage');
+    if (storeStageEl && !document.getElementById('storeClerkUnit')) {
+      const clerkEl = document.createElement('div');
+      clerkEl.id = 'storeClerkUnit';
+      clerkEl.innerHTML = `
+        <svg viewBox="0 0 100 115" style="width:100%;height:100%;display:block;">
+          <!-- 편의점 민트-네이비 조끼 유니폼 -->
+          <path d="M 16,115 C 19,82 33,74 50,74 C 67,74 81,82 84,115 Z" fill="#0f766e"/>
+          <polygon points="39,74 50,104 61,74" fill="#ffffff"/>
+          <rect x="60" y="88" width="14" height="7" rx="2" fill="#fde047"/>
+          <!-- 목 & 얼굴 -->
+          <rect x="44" y="58" width="12" height="18" rx="5" fill="#f7d5c4"/>
+          <path d="M 32,37 C 32,20 68,20 68,37 C 68,52 62,62 50,66 C 38,62 32,52 32,37 Z" fill="#f7d5c4"/>
+          <!-- 모자 & 머리 -->
+          <path d="M 30,36 C 31,17 42,12 50,12 C 58,12 69,17 70,36 Z" fill="#1e293b"/>
+          <path d="M 27,34 Q 50,27 73,34 L 73,38 Q 50,32 27,38 Z" fill="#10b981"/>
+          <!-- 미소 & 눈 -->
+          <circle cx="42" cy="43" r="2.2" fill="#1e293b"/><circle cx="58" cy="43" r="2.2" fill="#1e293b"/>
+          <path d="M 44,54 Q 50,59 56,54" fill="none" stroke="#be123c" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      `;
+      storeStageEl.insertBefore(clerkEl, document.getElementById('storeCharactersStage'));
+    }
+
+    // 3. [🏪 편의점] 버튼으로 들어갈 때도 현재 테이블 친구들과 같이 들어가도록 개선 ("혼자" 요청 시만 혼자)
+    const _prevGoStore = window.goToConvenienceStore;
+    window.goToConvenienceStore = function (companionList = null) {
+      let resolvedList = companionList;
+      if (resolvedList === null && typeof getSeatedCompanions === 'function') {
+        resolvedList = getSeatedCompanions()
+          .map((p, idx) => (p ? { seatNum: idx + 1, person: p } : null))
+          .filter(Boolean);
+      }
+      _prevGoStore(resolvedList);
+    };
+
+    // 4. 편의점 내부 렌더링 시 SVG 크기 및 내 캐릭터/친구들이 확실히 그려지도록 보강
+    const stageBox = document.getElementById('storeCharactersStage');
+    if (stageBox) {
+      const obs = new MutationObserver(() => {
+        stageBox.querySelectorAll('svg').forEach(s => {
+          s.style.width = '100%';
+          s.style.height = '100%';
+          s.style.display = 'block';
+        });
+      });
+      obs.observe(stageBox, { childList: true, subtree: true });
+    }
+  })();
+</script>
 </body>
 </html>
