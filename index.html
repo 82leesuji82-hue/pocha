@@ -8852,7 +8852,6 @@ document.addEventListener('pointerdown', () => {
       renderAllVisuals();
     })();
   </script>
-  </script>
   <!-- ==================== 27. REALISTIC PORTRAIT & GLOBAL CAST & NATURAL HUMAN CHAT V9.0 ==================== -->
   <script>
     (function installMasterUpgradeV9() {
@@ -15078,7 +15077,6 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
       }
     })();
   </script>
-  </script>
 <!-- 카카오페이 후원 버튼 (심플 버전) -->
 <div class="donate-wrapper">
   <a 
@@ -15114,5 +15112,350 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
     text-decoration: underline;
   }
 </style>
+  <!-- ==================== 36. MOBILE UX, KEYBOARD, MODAL & LAYOUT FIX V15.0 ==================== -->
+<script>
+  (function installMobileFinalFixV15() {
+    if (window.__POCHA_V15_MOBILE_FIX__) return;
+    window.__POCHA_V15_MOBILE_FIX__ = true;
+
+    const v15Style = document.createElement('style');
+    v15Style.textContent = `
+      /* 터치 지연 및 더블탭 줌 방지 */
+      button, a, label, .dish-slot, .store-hotspot, .wc-stall-box {
+        touch-action: manipulation;
+      }
+
+      /* PC에서는 모바일 퀵바 숨김 */
+      #mobileQuickActionBar { display: none; }
+
+      /* [공통 버그 수정] 모달 내용이 길어져도 상단이 절대 잘리지 않게 flex-start + margin: auto 적용 */
+      .pocha-modal-backdrop {
+        align-items: flex-start !important;
+        justify-content: center !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+      }
+      .pocha-modal-box, .pocha-receipt-box {
+        margin: auto !important;
+      }
+
+      /* ==================== 모바일(1023px 이하) 완벽 최적화 ==================== */
+      @media (max-width: 1023px) {
+        html, body {
+          height: 100vh !important;
+          height: 100dvh !important;
+          max-height: 100dvh !important;
+          overflow: hidden !important;
+          padding: 0 !important;
+        }
+
+        /* iOS Safari 입력창 터치 시 강제 확대(Auto-zoom) 완전 차단 */
+        input, textarea, select {
+          font-size: 16px !important;
+        }
+
+        /* 후원 버튼이 화면 밖으로 밀리지 않고 하단에 콤팩트하게 들어가도록 구조 조정 */
+        #drunkCameraStage {
+          flex: 1 1 auto !important;
+          height: auto !important;
+          max-height: none !important;
+          min-height: 0 !important;
+          width: 100% !important;
+        }
+        .donate-wrapper {
+          flex-shrink: 0 !important;
+          margin: 0 !important;
+          padding: 2px 6px calc(3px + env(safe-area-inset-bottom, 0px)) !important;
+          background: #030712 !important;
+          width: 100% !important;
+        }
+        .kakaopay-btn {
+          font-size: 10.5px !important;
+          padding: 2px 6px !important;
+        }
+
+        /* 취기 흔들림 효과로 모바일 화면 끝이 잘리거나 가로 스크롤 생기는 현상 방지 */
+        #drunkCameraStage.drunk-stage-1,
+        #drunkCameraStage.drunk-stage-2,
+        #drunkCameraStage.drunk-stage-3 {
+          transform-origin: center center;
+        }
+
+        /* 1. 상단 밤바다/에펠탑 헤더: 바다 뷰는 살리되 아레나 공간을 침범하지 않는 황금 높이 */
+        .pocha-sky-header {
+          height: 118px !important;
+          flex-shrink: 0 !important;
+        }
+        /* 상단 버튼 가로 스크롤 끝 힌트 그라데이션 */
+        .sky-btn-group {
+          padding-right: 16px !important;
+          mask-image: linear-gradient(90deg, #000 90%, transparent 100%);
+          -webkit-mask-image: linear-gradient(90deg, #000 90%, transparent 100%);
+        }
+
+        /* 2. 중앙 포차 아레나: 작은 폰에서도 절대 잘리지 않도록 내부 안전 스크롤 & 여백 최적화 */
+        #pochaArena {
+          flex: 1 1 auto !important;
+          min-height: 0 !important;
+          overflow-y: auto !important;
+          overflow-x: hidden !important;
+          -webkit-overflow-scrolling: touch;
+          padding: 6px 6px 8px !important;
+          justify-content: space-between !important;
+        }
+
+        /* 맞은편 3명 좌석 & 테이블 간격 재정렬 (겹침 0%) */
+        .seats-top-grid {
+          margin-top: 6px !important;
+          margin-bottom: -6px !important;
+          gap: 4px !important;
+        }
+        .seat-center-lift { transform: translateY(-2px) !important; }
+        .seat-side-drop { transform: translateY(12px) !important; }
+        .portrait-slot {
+          width: 66px !important;
+          height: 74px !important;
+        }
+        .seat-chair-back {
+          width: 80px !important;
+          height: 82px !important;
+        }
+        .seats-top-grid .seat-badge-default,
+        .seats-top-grid .seat-badge-hunt,
+        .seats-top-grid .seat-badge-live,
+        .seats-top-grid .seat-badge-empty {
+          margin-top: -16px !important;
+          font-size: 9px !important;
+          padding: 1.5px 6px !important;
+        }
+
+        /* 좌·우측 캐릭터 말풍선 모바일 좌우 잘림 방지 */
+        #seatBubble-1 {
+          left: 0 !important;
+          right: auto !important;
+          transform: none !important;
+          max-width: 155px !important;
+        }
+        #seatBubble-1::after { left: 26px !important; transform: none !important; }
+        #seatBubble-3 {
+          left: auto !important;
+          right: 0 !important;
+          transform: none !important;
+          max-width: 155px !important;
+        }
+        #seatBubble-3::after { left: auto !important; right: 26px !important; transform: none !important; }
+        .speech-bubble-box {
+          top: -32px !important;
+          font-size: 10px !important;
+          padding: 3px 8px !important;
+        }
+
+        /* 중앙 스텐/대리석 테이블 모바일 황금 크기 */
+        .silver-round-table {
+          width: min(82vw, 286px) !important;
+          height: min(44vw, 162px) !important;
+          margin: 4px 0 !important;
+          flex-shrink: 0 !important;
+        }
+        .table-dish-grid {
+          -webkit-overflow-scrolling: touch;
+          touch-action: pan-y;
+        }
+
+        /* 하단 내 자리 */
+        .bottom-my-row {
+          margin-top: -4px !important;
+          gap: 10px !important;
+          flex-shrink: 0 !important;
+        }
+        #myPortraitContainer {
+          width: 72px !important;
+          height: 82px !important;
+        }
+        .seat-chair-back.my-chair {
+          width: 88px !important;
+          height: 90px !important;
+        }
+        .bottom-my-row .my-name-pill {
+          margin-top: -12px !important;
+          font-size: 9.5px !important;
+        }
+
+        /* 3. 화장실 & 편의점 오버레이 상단 잘림 해결 + 모바일 스크롤 지원 */
+        #restroomInteriorOverlay,
+        #convenienceStoreOverlay {
+          justify-content: flex-start !important;
+          align-items: center !important;
+          overflow-y: auto !important;
+          -webkit-overflow-scrolling: touch;
+          padding: 8px !important;
+        }
+        .restroom-stage-card,
+        .store-realistic-shell {
+          margin: auto 0 !important;
+        }
+        .store-scene-stage { height: 132px !important; }
+
+        /* 4. 실시간 빌지 플로팅 창 모바일 화면에 쏙 들어가게 보정 */
+        #liveBillAside.bill-floating-drawer {
+          top: 50px !important;
+          left: 10px !important;
+          right: 10px !important;
+          width: auto !important;
+          max-width: 380px !important;
+          margin: 0 auto !important;
+          max-height: calc(100dvh - 70px) !important;
+          overflow-y: auto !important;
+          padding: 14px !important;
+        }
+
+        /* 5. 모바일 원터치 퀵 액션 바 (타이핑 없이 버튼 터치로 바로 실행!) */
+        #mobileQuickActionBar {
+          display: flex !important;
+          align-items: center !important;
+          gap: 5px !important;
+          overflow-x: auto !important;
+          scrollbar-width: none !important;
+          -webkit-overflow-scrolling: touch;
+          padding: 1px 0 2px !important;
+          flex-shrink: 0 !important;
+        }
+        #mobileQuickActionBar::-webkit-scrollbar { display: none !important; }
+        .m-quick-chip {
+          flex-shrink: 0 !important;
+          padding: 5px 10px !important;
+          border-radius: 9999px !important;
+          font-size: 11px !important;
+          font-weight: 900 !important;
+          background: #1e293b !important;
+          border: 1px solid rgba(251, 191, 36, 0.45) !important;
+          color: #fef3c7 !important;
+          white-space: nowrap !important;
+        }
+        .m-quick-chip:active { transform: scale(0.94); }
+
+        /* 6. 하단 채팅 영역 안정화 */
+        .pocha-chat-section.chat-sidebar-docked {
+          height: 27dvh !important;
+          min-height: 158px !important;
+          max-height: 215px !important;
+          padding: 6px 8px 6px !important;
+          gap: 4px !important;
+        }
+        .pocha-chat-section.chat-sidebar-docked.mobile-chat-expanded {
+          height: 55dvh !important;
+          max-height: 60dvh !important;
+        }
+        #chatInput {
+          padding: 7px 10px !important;
+          min-width: 0 !important;
+        }
+        .chat-send-btn {
+          padding: 8px 14px !important;
+        }
+
+        /* 7. 모바일 가상 키보드가 올라왔을 때 레이아웃 자동 최적화 (입력창 가림 방지!) */
+        body.mobile-keyboard-open .pocha-sky-header {
+          height: 44px !important;
+        }
+        body.mobile-keyboard-open #gwangalliSkyCanvas,
+        body.mobile-keyboard-open #parisEiffelCanvasV12,
+        body.mobile-keyboard-open .sky-gauge-bar {
+          display: none !important;
+        }
+        body.mobile-keyboard-open #pochaArena {
+          flex: 1 1 30% !important;
+          min-height: 80px !important;
+        }
+        body.mobile-keyboard-open .pocha-chat-section.chat-sidebar-docked {
+          height: auto !important;
+          flex: 1 1 60% !important;
+          min-height: 140px !important;
+          max-height: none !important;
+        }
+        body.mobile-keyboard-open .donate-wrapper {
+          display: none !important;
+        }
+      }
+    `;
+    document.head.appendChild(v15Style);
+
+    // A. 모바일 채팅창 상단에 [원터치 퀵 액션 바] 삽입
+    const chatSection = document.querySelector('.pocha-chat-section');
+    const chatFeed = document.getElementById('chatFeed');
+    if (chatSection && chatFeed && !document.getElementById('mobileQuickActionBar')) {
+      const quickBar = document.createElement('div');
+      quickBar.id = 'mobileQuickActionBar';
+      quickBar.innerHTML = `
+        <button type="button" class="m-quick-chip" id="mqDrinkBtn" onclick="mobileQuickCheers()">🍶 짠!</button>
+        <button type="button" class="m-quick-chip" id="mqMixBtn" onclick="mobileQuickSpecialDrink()">🌪️ 소맥</button>
+        <button type="button" class="m-quick-chip" onclick="eatRandomAnju()">🥢 안주먹기</button>
+        <button type="button" class="m-quick-chip" onclick="openMenuModal()">🍽️ 메뉴주문</button>
+        <button type="button" class="m-quick-chip" onclick="goToConvenienceStore(null)">🏪 편의점</button>
+        <button type="button" class="m-quick-chip" onclick="goToPochaRestroom()">🚻 화장실</button>
+        <button type="button" class="m-quick-chip" id="mqParisBtn" onclick="toggleParisOrPochaRound()">🗼 3차 파리</button>
+        <button type="button" class="m-quick-chip" onclick="summonChefService()">👨‍🍳 서비스</button>
+        <button type="button" class="m-quick-chip" onclick="triggerCheckoutFromButton()">🧾 계산</button>
+      `;
+      chatSection.insertBefore(quickBar, chatFeed);
+    }
+
+    window.mobileQuickCheers = function () {
+      if (appState.isParisMode) window.drinkRedWine();
+      else window.cheersAll();
+    };
+    window.mobileQuickSpecialDrink = function () {
+      if (appState.isParisMode) window.drinkChampagne();
+      else window.openDiySomaekModal();
+    };
+
+    // 파리 3차 모드에 따라 모바일 퀵 버튼 라벨 자동 동기화
+    const _prevRenderV15 = window.renderAllVisuals;
+    window.renderAllVisuals = function () {
+      if (_prevRenderV15) _prevRenderV15();
+      const dBtn = document.getElementById('mqDrinkBtn');
+      const mBtn = document.getElementById('mqMixBtn');
+      const pBtn = document.getElementById('mqParisBtn');
+      if (dBtn) dBtn.textContent = appState.isParisMode ? '🍷 와인짠' : '🍶 짠!';
+      if (mBtn) mBtn.textContent = appState.isParisMode ? '🥂 샴페인' : '🌪️ 소맥';
+      if (pBtn) pBtn.textContent = appState.isParisMode ? '🌉 1차 복귀' : '🗼 3차 파리';
+    };
+    window.renderAllVisuals();
+
+    // B. 모바일 가상 키보드 감지 (visualViewport + focusin/focusout)
+    let baseViewportH = window.innerHeight;
+    function checkMobileKeyboardState() {
+      if (window.innerWidth > 1023) {
+        document.body.classList.remove('mobile-keyboard-open');
+        return;
+      }
+      const curH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      const isFocusedInput = document.activeElement && document.activeElement.id === 'chatInput';
+      const shrunk = curH < baseViewportH * 0.76;
+
+      if (shrunk || isFocusedInput) {
+        document.body.classList.add('mobile-keyboard-open');
+        if (window.visualViewport) {
+          document.body.style.setProperty('height', `${curH}px`, 'important');
+        }
+        const feed = document.getElementById('chatFeed');
+        if (feed) setTimeout(() => { feed.scrollTop = feed.scrollHeight; }, 80);
+      } else {
+        document.body.classList.remove('mobile-keyboard-open');
+        document.body.style.removeProperty('height');
+        baseViewportH = Math.max(baseViewportH, curH);
+      }
+    }
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', checkMobileKeyboardState);
+    }
+    const chatInputEl = document.getElementById('chatInput');
+    if (chatInputEl) {
+      chatInputEl.addEventListener('focus', () => setTimeout(checkMobileKeyboardState, 180));
+      chatInputEl.addEventListener('blur', () => setTimeout(checkMobileKeyboardState, 180));
+    }
+  })();
+</script>
 </body>
 </html>
