@@ -15878,5 +15878,434 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
     }
   })();
 </script>
+  <!-- ==================== 39. TRUE MIRROR MULTIPLAYER SYNC PACK V17.0 ==================== -->
+<script>
+  (function installTrueMirrorSyncV17() {
+    if (window.__POCHA_V17_MIRROR__) return;
+    window.__POCHA_V17_MIRROR__ = true;
+
+    // 1. 최근 채팅 기록 버퍼 (늦게 들어온 친구에게도 이전 대화 화면을 똑같이 복원)
+    const syncedChatHistory = [];
+    const _prevAppendChatV17 = window.appendLocalChat;
+    window.appendLocalChat = function (sender, text, kind = 'me') {
+      _prevAppendChatV17(sender, text, kind);
+      syncedChatHistory.push({ sender, text, kind });
+      if (syncedChatHistory.length > 20) syncedChatHistory.shift();
+    };
+
+    // 2. 파리 3차 / 한국 1·2차 화면을 상태값(isParisMode, isChristmasMode)에 맞춰 완벽 복원
+    function syncVenueVisualsFromState() {
+      const isParis = Boolean(appState.isParisMode);
+      const isXmas = Boolean(appState.isChristmasMode) && !isParis;
+
+      if (typeof applyChristmasAtmosphere === 'function') {
+        applyChristmasAtmosphere(isXmas);
+      }
+
+      document.body.classList.toggle('paris-body', isParis);
+      document.documentElement.classList.toggle('paris-mode', isParis);
+
+      const pCanvasV12 = document.getElementById('parisEiffelCanvasV12');
+      const pRoomV12 = document.getElementById('parisLuxuryBgLayerV12');
+      if (pCanvasV12) pCanvasV12.classList.toggle('hidden', !isParis);
+      if (pRoomV12) pRoomV12.classList.toggle('hidden', !isParis);
+
+      ['bangeo', 'kimbap', 'soju', 'beer', 'ramen'].forEach(k => {
+        const el = document.getElementById(`dishSlot-${k}`);
+        if (el) el.classList.toggle('hidden', isParis);
+      });
+
+      const titleEl = document.getElementById('pochaMainTitle');
+      const billHead = document.getElementById('liveBillHeading');
+      const chatTitle = document.getElementById('chatRoomHeaderTitle');
+      const centerTag = document.querySelector('#silverRoundTable > div:nth-child(2) > div');
+
+      if (isParis) {
+        if (titleEl) titleEl.textContent = '🗼 파리 에펠탑 루프탑 살롱 (3차)';
+        if (billHead) billHead.textContent = '🥂 3차 파리 살롱 계산서';
+        if (chatTitle) chatTitle.textContent = '🥂 파리 에펠탑 심야 살롱';
+        if (centerTag) centerTag.textContent = '🕯️ 크리스탈 캔들 · 실버 커틀러리 · 소믈리에 디캔터';
+      } else if (isXmas) {
+        if (centerTag) centerTag.textContent = '🎄 크리스마스 캔들 · 수저 · 소맥스푼';
+        if (chatTitle) chatTitle.textContent = '🎄 2차 크리스마스 포차방';
+      } else {
+        if (centerTag) centerTag.textContent = '🥢 수저 · 냅킨 · 소맥스푼';
+        if (chatTitle) chatTitle.textContent = '💬 포차 깊은 대화방';
+      }
+
+      const cheersBtn = document.querySelector('.act-cheers');
+      const somaekBtn = document.querySelector('.act-somaek');
+      const chefBtn = document.querySelector('.act-chef');
+      if (cheersBtn) {
+        cheersBtn.textContent = isParis ? '🍷 와인 스월링·짠!' : '🍶 소주 짠!';
+        cheersBtn.onclick = isParis ? () => window.drinkRedWine() : () => window.cheersAll();
+      }
+      if (somaekBtn) {
+        somaekBtn.textContent = isParis ? '🥂 샴페인 축배!' : '🌪️ 직접 소맥타기';
+        somaekBtn.onclick = isParis ? () => window.drinkChampagne() : () => window.openDiySomaekModal();
+      }
+      if (chefBtn) {
+        chefBtn.textContent = isParis ? '🧑‍🍳 소믈리에 서비스' : '👨‍🍳 사장님 서비스';
+      }
+    }
+
+    // 3. 내 좌석 + 친구 좌석(1,2,3)을 원탁 순서로 통일 (모두에게 일관된 자리 배치)
+    window.getSeatedCompanions = function () {
+      const activeRemotes = Object.entries(appState.remotePlayers || {})
+        .filter(([cid]) => cid !== myClientId && !(appState.kickedClientIds && appState.kickedClientIds.has(cid)))
+        .map(([cid, prof]) => ({
+          cid,
+          name: prof.name,
+          shortName: prof.name,
+          style: prof.style,
+          facePhoto: prof.facePhoto || '',
+          inRestroom: Boolean(prof.inRestroom),
+          joinedAt: prof.joinedAt || 0,
+          isAI: false
+        }));
+
+      // 입장 시간 + clientId 순으로 정렬해 모든 클라이언트에서 동일한 원탁 순서 보장
+      const allHumans = [
+        { cid: myClientId, joinedAt: typeof myJoinedAt !== 'undefined' ? myJoinedAt : 0 },
+        ...activeRemotes
+      ].sort((a, b) => (a.joinedAt - b.joinedAt) || String(a.cid).localeCompare(String(b.cid)));
+
+      const myIdx = allHumans.findIndex(u => u.cid === myClientId);
+      const orderedOthers = [];
+      for (let step = 1; step < allHumans.length; step++) {
+        orderedOthers.push(allHumans[(myIdx + step) % allHumans.length]);
+      }
+
+      const seats = [null, null, null];
+      if (orderedOthers.length === 1) {
+        // 2명 접속 시: 서로 정면(12시석)을 바라보고 마주 앉음 + 양쪽은 AI 공유 멤버
+        seats[1] = orderedOthers[0];
+        if (appState.aiFillEnabled && !appState.kickedSeats?.[0]) seats[0] = AI_COMPANIONS_DEFAULT[0];
+        if (appState.aiFillEnabled && !appState.kickedSeats?.[2]) seats[2] = AI_COMPANIONS_DEFAULT[2];
+      } else if (orderedOthers.length === 2) {
+        // 3명 접속 시: 10시석과 2시석에 친구 배치, 12시석은 AI
+        seats[0] = orderedOthers[0];
+        seats[2] = orderedOthers[1];
+        if (appState.aiFillEnabled && !appState.kickedSeats?.[1]) seats[1] = AI_COMPANIONS_DEFAULT[1];
+      } else if (orderedOthers.length >= 3) {
+        // 4명 이상 접속 시: 시계방향 10시 -> 12시 -> 2시 배치
+        seats[0] = orderedOthers[0];
+        seats[1] = orderedOthers[1];
+        seats[2] = orderedOthers[2];
+      } else {
+        // 혼자 접속 시
+        for (let i = 0; i < 3; i++) {
+          if (appState.aiFillEnabled && !appState.kickedSeats?.[i]) {
+            seats[i] = AI_COMPANIONS_DEFAULT[i];
+          }
+        }
+      }
+
+      if (appState._huntedSeatGuest) seats[1] = appState._huntedSeatGuest;
+      return seats;
+    };
+
+    function findSeatNumberByCid(cid) {
+      const seats = getSeatedCompanions();
+      const idx = seats.findIndex(p => p && !p.isAI && p.cid === cid);
+      return idx !== -1 ? idx + 1 : null;
+    }
+
+    // 4. 전체 화면 상태를 빠짐없이 주고받도록 exportSyncPayload / applySyncPayload 업그레이드
+    const _prevExportV17 = exportSyncPayload;
+    exportSyncPayload = function () {
+      const base = _prevExportV17();
+      return {
+        ...base,
+        isParisMode: Boolean(appState.isParisMode),
+        isChristmasMode: Boolean(appState.isChristmasMode),
+        roundNumber: appState.roundNumber,
+        festivalTriggered: Boolean(appState.festivalTriggered),
+        aiFillEnabled: Boolean(appState.aiFillEnabled),
+        kickedSeats: { ...(appState.kickedSeats || {}) },
+        aiRoster: AI_COMPANIONS_DEFAULT.map(a => ({ name: a.name, shortName: a.shortName, style: a.style })),
+        hutgaeOrdered: Boolean(appState.hutgaeOrdered),
+        hutgaeLeft: appState.hutgaeLeft || 0,
+        chocoemongOrdered: Boolean(appState.chocoemongOrdered),
+        chocoemongLeft: appState.chocoemongLeft || 0,
+        icecreamOrdered: Boolean(appState.icecreamOrdered),
+        icecreamLeft: appState.icecreamLeft || 0,
+        kimchiSujebiOrdered: Boolean(appState.kimchiSujebiOrdered),
+        kimchiSujebiLeft: appState.kimchiSujebiLeft || 0,
+        steakOrdered: Boolean(appState.steakOrdered),
+        steakLeft: appState.steakLeft || 0,
+        eclairOrdered: Boolean(appState.eclairOrdered),
+        eclairLeft: appState.eclairLeft || 0,
+        montblancOrdered: Boolean(appState.montblancOrdered),
+        montblancLeft: appState.montblancLeft || 0
+      };
+    };
+
+    const _prevApplyV17 = applySyncPayload;
+    applySyncPayload = function (st) {
+      if (!st) return;
+      if (Array.isArray(st.aiRoster) && st.aiRoster.length === 3) {
+        st.aiRoster.forEach((item, i) => {
+          if (item && item.style && AI_COMPANIONS_DEFAULT[i]) {
+            AI_COMPANIONS_DEFAULT[i] = { ...AI_COMPANIONS_DEFAULT[i], ...item, isAI: true };
+          }
+        });
+      }
+      if (st.kickedSeats) {
+        appState.kickedSeats = { ...st.kickedSeats };
+      }
+      if (typeof st.aiFillEnabled === 'boolean') {
+        appState.aiFillEnabled = st.aiFillEnabled;
+        const btn = document.getElementById('aiFillToggleBtn');
+        if (btn) btn.textContent = appState.aiFillEnabled ? '👥 AI 채움' : '👤 친구전용';
+      }
+
+      _prevApplyV17(st);
+      syncVenueVisualsFromState();
+
+      const fb = document.getElementById('festivalBanner');
+      if (fb) fb.classList.toggle('hidden', !(appState.drunkPct >= 100 && appState.festivalTriggered));
+
+      renderAllVisuals();
+    };
+
+    // 5. HEARTBEAT에는 가벼운 정보만 보내고, 입장/프로필변경 시에만 얼굴 사진 전송 (트래픽 안정화)
+    const _prevPublishV17 = publishRaw;
+    publishRaw = function (payload) {
+      if (payload && payload.type === 'HEARTBEAT' && payload.profile) {
+        payload = {
+          ...payload,
+          profile: {
+            name: appState.myName,
+            style: appState.myStyle,
+            inRestroom: Boolean(appState.inRestroom),
+            joinedAt: myJoinedAt
+          }
+        };
+      }
+      _prevPublishV17(payload);
+    };
+
+    // 6. 이미 방에 접속 중일 때 [내 모습 변경] 시 방 연결을 끊지 않고 프로필만 즉시 동기화!
+    const _prevEnterV17 = window.enterPocha;
+    window.enterPocha = function (mode) {
+      const targetCode = (document.getElementById('modalRoomInput').value.trim() || 'GWANG-82').toUpperCase();
+      const alreadyConnectedSameRoom =
+        mode === 'room' &&
+        typeof mqttClient !== 'undefined' &&
+        mqttClient &&
+        mqttClient.connected &&
+        typeof currentRoomTopic === 'string' &&
+        currentRoomTopic === sanitizeRoomTopic(targetCode);
+
+      if (alreadyConnectedSameRoom) {
+        appState.myName = document.getElementById('modalNicknameInput').value.trim() || '광안리러버';
+        appState.roomCode = targetCode;
+        document.getElementById('entryModal').classList.add('hidden');
+        if (appState.remotePlayers[myClientId]) {
+          appState.remotePlayers[myClientId] = {
+            name: appState.myName,
+            style: appState.myStyle,
+            facePhoto: appState.myFacePhoto || '',
+            inRestroom: Boolean(appState.inRestroom),
+            joinedAt: myJoinedAt,
+            lastSeen: Date.now()
+          };
+        }
+        sendMultiplayerEvent({
+          type: 'PROFILE_UPDATE',
+          profile: {
+            name: appState.myName,
+            style: appState.myStyle,
+            facePhoto: appState.myFacePhoto || '',
+            inRestroom: Boolean(appState.inRestroom),
+            joinedAt: myJoinedAt
+          }
+        });
+        renderAllVisuals();
+        showToastMsg(`🪞 내 모습/닉네임이 친구들 화면에도 즉시 변경되었습니다!`);
+        return;
+      }
+
+      _prevEnterV17(mode);
+    };
+
+    // 7. 내가 안주 먹는 애니메이션 -> 친구 화면에서도 내 자리 캐릭터 입으로 날아가기!
+    const _prevAnimateFoodV17 = window.animateFoodToMouth;
+    window.animateFoodToMouth = function (dishSlotId, foodEmojiSvg, targetSeatKey = 'me', isSlurp = false, customBanner = '') {
+      _prevAnimateFoodV17(dishSlotId, foodEmojiSvg, targetSeatKey, isSlurp, customBanner);
+      if (targetSeatKey === 'me') {
+        sendMultiplayerEvent({
+          type: 'MIRROR_EAT_ANIM',
+          dishSlotId,
+          foodEmojiSvg,
+          isSlurp,
+          customBanner
+        });
+      }
+    };
+
+    // 8. 내 말풍선 & AI 대답 말풍선 실시간 미러링 (무한 루프 없이 친구 화면에도 동일하게 출력!)
+    let isHandlingRemoteMirror = false;
+    const _prevShowBubbleV17 = window.showSeatSpeechBubble;
+    window.showSeatSpeechBubble = function (seatKey, text) {
+      _prevShowBubbleV17(seatKey, text);
+      if (isHandlingRemoteMirror) return;
+
+      if (seatKey === 'me') {
+        sendMultiplayerEvent({ type: 'MIRROR_MY_BUBBLE', text });
+      } else if (seatKey === 1 || seatKey === 2 || seatKey === 3 || seatKey === '1' || seatKey === '2' || seatKey === '3') {
+        const seatObj = getSeatedCompanions()[Number(seatKey) - 1];
+        if (seatObj && seatObj.isAI) {
+          sendMultiplayerEvent({
+            type: 'MIRROR_AI_BUBBLE',
+            styleId: seatObj.style,
+            speakerName: seatObj.shortName || seatObj.name,
+            text
+          });
+        }
+      }
+    };
+
+    // AI 채팅 답변이 내 채팅창에 뜰 때 친구 채팅창에도 똑같이 전송
+    const _prevAppendForAiV17 = window.appendLocalChat;
+    window.appendLocalChat = function (sender, text, kind = 'me') {
+      _prevAppendForAiV17(sender, text, kind);
+      if (isHandlingRemoteMirror) return;
+
+      // 현재 테이블에 앉은 AI 친구가 말한 경우 친구에게도 전송
+      if (kind === 'other') {
+        const aiOwner = getSeatedCompanions().find(p => p && p.isAI && (p.shortName === sender || p.name === sender));
+        if (aiOwner) {
+          sendMultiplayerEvent({
+            type: 'MIRROR_AI_CHAT',
+            sender,
+            text
+          });
+        }
+      }
+    };
+
+    // 9. AI 채움 토글, 멤버 교체, 자리 복구, 수제 소맥, 병뚜껑 게임, 3차 파리까지 모두 즉시 동기화!
+    const _prevToggleAiFillV17 = window.toggleAICompanions;
+    window.toggleAICompanions = function () {
+      _prevToggleAiFillV17();
+      sendMultiplayerEvent({ type: 'SYNC_STATE', state: exportSyncPayload() });
+    };
+
+    const _prevSwapSeatV17 = window.swapSeatCharacter;
+    window.swapSeatCharacter = function (seatIdx, styleId) {
+      _prevSwapSeatV17(seatIdx, styleId);
+      sendMultiplayerEvent({ type: 'SYNC_STATE', state: exportSyncPayload() });
+    };
+
+    const _prevRestoreV17 = window.restoreAllKickedSeats;
+    window.restoreAllKickedSeats = function () {
+      _prevRestoreV17();
+      sendMultiplayerEvent({ type: 'SYNC_STATE', state: exportSyncPayload() });
+    };
+
+    const _prevKickV17 = window.kickCharacterAtSeat;
+    window.kickCharacterAtSeat = function (seatIdx) {
+      _prevKickV17(seatIdx);
+      sendMultiplayerEvent({ type: 'SYNC_STATE', state: exportSyncPayload() });
+    };
+
+    // 3차 파리 전환 직후 스테이크·에끌레어·몽블랑 수량까지 한 번 더 동기화
+    const _prevGoRoundV17 = window.goToRoundNumber;
+    window.goToRoundNumber = function (roundNum, fromRemote = false) {
+      _prevGoRoundV17(roundNum, fromRemote);
+      if (!fromRemote && roundNum === 3) {
+        setTimeout(() => {
+          sendMultiplayerEvent({ type: 'SYNC_STATE', state: exportSyncPayload() });
+        }, 2800);
+      }
+    };
+
+    // 10. 원격 수신 통합 처리
+    const _prevHandleMsgV17 = handleIncomingRoomMessage;
+    handleIncomingRoomMessage = function (msg) {
+      if (!msg || !msg.type) return;
+
+      // 기존 플레이어가 새 입장자에게 전체 화면 + 최근 채팅 내역 전달
+      if (msg.type === 'HELLO_JOIN') {
+        _prevHandleMsgV17(msg);
+        if (typeof amIOldestPlayerInRoom === 'function' && amIOldestPlayerInRoom()) {
+          setTimeout(() => {
+            sendMultiplayerEvent({
+              type: 'FULL_MIRROR_INIT',
+              targetCid: msg.senderCid,
+              state: exportSyncPayload(),
+              chats: syncedChatHistory.slice(-15)
+            });
+          }, 350);
+        }
+        return;
+      }
+
+      if (msg.type === 'FULL_MIRROR_INIT') {
+        if (msg.targetCid && msg.targetCid !== myClientId) return;
+        if (msg.state) applySyncPayload(msg.state);
+        if (Array.isArray(msg.chats) && msg.chats.length > 0 && syncedChatHistory.length <= 3) {
+          const feed = document.getElementById('chatFeed');
+          if (feed) {
+            isHandlingRemoteMirror = true;
+            msg.chats.forEach(c => _prevAppendChatV17(c.sender, c.text, c.kind));
+            isHandlingRemoteMirror = false;
+          }
+        }
+        return;
+      }
+
+      if (msg.type === 'MIRROR_EAT_ANIM' && msg.senderCid) {
+        const seatNum = findSeatNumberByCid(msg.senderCid);
+        if (seatNum) {
+          _prevAnimateFoodV17(msg.dishSlotId, msg.foodEmojiSvg, seatNum, msg.isSlurp, msg.customBanner);
+        }
+        return;
+      }
+
+      if (msg.type === 'MIRROR_MY_BUBBLE' && msg.senderCid && msg.text) {
+        const seatNum = findSeatNumberByCid(msg.senderCid);
+        if (seatNum) {
+          isHandlingRemoteMirror = true;
+          _prevShowBubbleV17(seatNum, msg.text);
+          isHandlingRemoteMirror = false;
+        }
+        return;
+      }
+
+      if (msg.type === 'MIRROR_AI_BUBBLE' && msg.text) {
+        const idx = getSeatedCompanions().findIndex(p => p && p.isAI && p.style === msg.styleId);
+        if (idx !== -1) {
+          isHandlingRemoteMirror = true;
+          _prevShowBubbleV17(idx + 1, msg.text);
+          isHandlingRemoteMirror = false;
+        }
+        return;
+      }
+
+      if (msg.type === 'MIRROR_AI_CHAT' && msg.text) {
+        isHandlingRemoteMirror = true;
+        _prevAppendChatV17(msg.sender, msg.text, 'other');
+        isHandlingRemoteMirror = false;
+        return;
+      }
+
+      // 기존 메시지 처리 (HEARTBEAT 시 기존 facePhoto가 지워지지 않도록 보존)
+      if (msg.type === 'HEARTBEAT' && msg.senderCid && appState.remotePlayers[msg.senderCid]) {
+        const keptPhoto = appState.remotePlayers[msg.senderCid].facePhoto || '';
+        msg.profile = { ...msg.profile, facePhoto: msg.profile?.facePhoto || keptPhoto };
+      }
+
+      if (msg.type === 'WELCOME_SYNC' && msg.senderCid && appState.remotePlayers[msg.senderCid]) {
+        const keptPhoto = appState.remotePlayers[msg.senderCid].facePhoto || '';
+        if (msg.profile && !msg.profile.facePhoto) msg.profile.facePhoto = keptPhoto;
+      }
+
+      _prevHandleMsgV17(msg);
+    };
+  })();
+</script>
 </body>
 </html>
