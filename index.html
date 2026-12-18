@@ -16307,5 +16307,320 @@ Output pure JSON array only: [{"seat": number, "name": "string", "text": "string
     };
   })();
 </script>
+  <!-- ==================== V18.0 AI 대화 정상화 및 오탐 방지 패치 ==================== -->
+<script>
+  (function installRealConversationFixV18() {
+    if (window.__POCHA_V18_CHAT_FIX__) return;
+    window.__POCHA_V18_CHAT_FIX__ = true;
+
+    const _prevHandleChatV18 = window.handleChatSubmit;
+    const v18Memory = {
+      history: [],
+      usedFallback: new Set()
+    };
+
+    const CHAR_PERSONAS_V18 = {
+      jisu:    '지현(25세, ENFJ, 서울 성수동에서 놀러옴, 다정하고 분위기 잘 띄우는 스타일)',
+      seoyeon: '소희(25세, ENFP, 서울 거주, 센스 있고 말 잘 받아주는 찐친)',
+      hayoon:  '채원(23세, ESFP, 부산 서면 거주, 밝고 솔직한 에너지)',
+      dohyun:  '도윤(26세, ISTP, 부산 토박이, 차분하고 현실적인 쿨한 남사친)',
+      junwoo:  '진영(25세, ISFJ, 부산 직장인, 다정하고 리액션 좋은 친구)',
+      minjae:  '시우(27세, INTJ, 서울 한남동 모델, 시크해 보이지만 속 깊은 스타일)',
+      marcus:  '마커스(27세, ENTP, 뉴욕 출신, 유쾌하고 한국 포차 문화 좋아하는 친구)',
+      camille: '카미유(26세, INFJ, 파리 출신, 솔직하고 감성적인 대화파)',
+      liam:    '리암(26세, ESTP, 호주 시드니 서퍼, 호탕하고 유쾌한 성격)',
+      yui:     '유이(24세, INFP, 도쿄 출신, 예의 바르고 귀여운 존댓말/반말 믹스)'
+    };
+
+    // 1. 기존 게임 액션 명령어인지 정확히 판별 (일상 대화를 명령어로 오인하지 않게 보완)
+    function isGenuineGameCommand(text) {
+      const norm = text.replace(/\s+/g, '');
+      const lower = text.toLowerCase().trim();
+
+      // 방명록
+      if (/^방명록/.test(text.trim())) return true;
+      // 1차/2차/3차 이동
+      if (/^(1차|일차|2차|이차|3차|삼차)(가기|가자|이동|가|복귀)?$/.test(norm)) return true;
+      if (!appState.isParisMode && (/(3차|삼차|파리가|파리로|파리갈)/.test(norm) || /(go to paris|3rd round)/.test(lower))) return true;
+      if (appState.isParisMode && (/(1차가|광안리가|광안리로|포차로돌아)/.test(norm) || /(back to busan|1st round)/.test(lower))) return true;
+      if (/(2차가|이차가|크리스마스포차)/.test(norm)) return true;
+
+      // 강퇴 / 복구
+      if (/(강퇴|내보내)/.test(norm) || /^(kick)\s+/i.test(lower)) return true;
+      if (/(복구|다시불러|자리채워)/.test(norm)) return true;
+
+      // 멤버 교체 ("마커스 불러줘"처럼 명확히 요청할 때만)
+      const hasCharName = CHARACTER_STYLES.some(c => norm.includes(c.name) || lower.includes(c.id));
+      if (hasCharName && /(불러줘|불러와|초대해|앉혀줘|교체해|바꿔줘)/.test(norm)) return true;
+      if (/^(invite|call|bring|swap)\s+/i.test(lower) && hasCharName) return true;
+
+      // 편의점/화장실 내부 상태 명령
+      if (appState.inConvenienceStore && (/(다녀왔|복귀|나갈|자리로|돌아갈|왔어|나왔|포차로|가자|헛개|초코에몽|아이스크림|메로나|상쾌환)/.test(norm) || /(go back|return|leave store)/.test(lower))) return true;
+      if (appState.inRestroom && (/(다녀왔|복귀|나갈|자리로|돌아갈|왔어|나왔)/.test(norm) || /(go back|return|leave)/.test(lower))) return true;
+      if (!appState.inRestroom && (/^(화장실|쉬하러|쉬하고|restroom|bathroom|toilet)$/i.test(norm) || /(화장실다녀|화장실갈|화장실가|화장실좀|쉬하러갈)/.test(norm))) return true;
+
+      // 편의점 동행
+      if (!appState.inConvenienceStore && /(아이스크림|메로나|월드콘|편의점|헛개수|초코에몽|숙취해소)/.test(norm) && /(갈래|가자|갈까|사러|먹으러|다녀올|갔다올)/.test(norm)) return true;
+
+      // 계산 / 메뉴 / 서비스 / 술 / 안주
+      if (/(계산이요|사장님계산|영수증)/.test(norm) || norm === '계산' || /(check please|bill please)/.test(lower)) return true;
+      if (/(메뉴판|차림표|안주주문|술주문)/.test(norm) || ['주문', '메뉴', 'menu'].includes(lower)) return true;
+      if (/(사장님서비스|소믈리에서비스|서비스줘|서비스주세요)/.test(norm) || norm === '서비스') return true;
+      if (/(소맥타|소맥말|황금소맥)/.test(norm) || norm === '소맥') return true;
+      if (appState.isParisMode && (/(샴페인|축배)/.test(norm) || ['와인', '짠', '건배'].includes(norm) || ['cheers', 'wine', 'champagne', 'sante'].includes(lower))) return true;
+      if (!appState.isParisMode && (/(소주짠|다같이짠|원샷)/.test(norm) || ['짠', '소주', '건배', 'cheers'].includes(lower))) return true;
+      if (/(안주먹|한입먹)/.test(norm) || ['안주', '먹자'].includes(norm)) return true;
+
+      return false;
+    }
+
+    // 2. API 키가 없을 때 동작하는 오탐 제거 로컬 응답기
+    function pickCleanLocal(arr) {
+      const fresh = arr.filter(x => !v18Memory.usedFallback.has(x));
+      const pool = fresh.length ? fresh : arr;
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      v18Memory.usedFallback.add(chosen);
+      if (v18Memory.usedFallback.size > 40) v18Memory.usedFallback.clear();
+      return chosen;
+    }
+
+    function buildCleanFallbackReply(text, aiSeats, isEng) {
+      const msg = text.trim();
+      const lower = msg.toLowerCase();
+      const mentioned = aiSeats.find(s => msg.includes(s.p.shortName) || lower.includes(s.p.style));
+      const primary = mentioned || aiSeats[Math.floor(Math.random() * aiSeats.length)];
+
+      if (isEng) {
+        return [{
+          seat: primary.seat,
+          name: primary.p.shortName,
+          text: pickCleanLocal([
+            `Haha I hear you! Wait, what made you think of that just now?`,
+            `Oh for real? Tell me more—I'm listening!`,
+            `Gotcha. Right now the Gemini AI key isn't connected, so I'm on basic mode—hook up a key in [🧠 AI두뇌] and we can talk about anything!`
+          ])
+        }];
+      }
+
+      // 1글자 오탐('별', '달', '안', '못', '돈', '머리', '옷')을 완전히 제거한 정확한 패턴만 매칭
+      if (/^(안녕|하이|ㅎㅇ|반가|왔어|안뇽)/.test(lower)) {
+        return [{ seat: primary.seat, name: primary.p.shortName, text: `어 ${appState.myName} 왔어! 편하게 앉아 오늘 뭐 마실래?` }];
+      }
+      if (/(몇시|몇 시|시간 알려)/.test(lower)) {
+        return [{ seat: primary.seat, name: primary.p.shortName, text: `지금 ${new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}이야!` }];
+      }
+      if (/(뭐해|뭐하고 있어|뭐함)/.test(lower)) {
+        return [{ seat: primary.seat, name: primary.p.shortName, text: `너랑 같이 한잔하면서 수다 떠는 중이지 ㅋㅋ` }];
+      }
+      if (/(힘들|피곤|지쳐|스트레스|짜증|우울|속상)/.test(lower)) {
+        return [{ seat: primary.seat, name: primary.p.shortName, text: `오늘 많이 지쳤구나... 여기선 복잡한 생각 내려놓고 편하게 마시자.` }];
+      }
+
+      return [{
+        seat: primary.seat,
+        name: primary.p.shortName,
+        text: pickCleanLocal([
+          `아 진짜? 근데 무슨 일 있었는지 조금 더 자세히 얘기해 줄래?`,
+          `오 나도 궁금한데! 지금 [🧠 AI두뇌]에 API 키가 연결 안 돼서 기본 모드로 답하는 중이야~ 키 넣으면 진짜 친구처럼 무슨 얘기든 다 받아줄게!`
+        ])
+      }];
+    }
+
+    // 3. Gemini 최신 모델 순차 호출 (gemini-2.5-flash 은퇴 대비 폴백 포함)
+    async function callGeminiWithFallback(apiKey, systemText, userPrompt) {
+      const models = [
+        'gemini-3.5-flash-lite',
+        'gemini-3.8-flash',
+        'gemini-4-hydrogen',
+        'gemini-2.5-flash'
+      ];
+      let lastStatus = 0;
+      let lastErrMsg = '';
+
+      for (const model of models) {
+        try {
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: systemText }] },
+                contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+                generationConfig: {
+                  temperature: 0.78,
+                  responseMimeType: 'application/json'
+                }
+              })
+            }
+          );
+
+          if (!res.ok) {
+            lastStatus = res.status;
+            try {
+              const errJson = await res.json();
+              lastErrMsg = errJson?.error?.message || res.statusText;
+            } catch (e) {
+              lastErrMsg = res.statusText;
+            }
+            // 키가 아예 잘못됐거나 권한 문제(400/401/403)면 다른 모델도 실패하므로 바로 중단
+            if (res.status === 400 || res.status === 401 || res.status === 403) {
+              if (String(lastErrMsg).toLowerCase().includes('api key') || String(lastErrMsg).toLowerCase().includes('permission')) {
+                break;
+              }
+            }
+            continue;
+          }
+
+          const data = await res.json();
+          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const cleaned = rawText.replace(/```json|```/gi, '').trim();
+          let parsed = JSON.parse(cleaned);
+          if (parsed && !Array.isArray(parsed) && typeof parsed === 'object') {
+            parsed = [parsed];
+          }
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            return { ok: true, replies: parsed };
+          }
+        } catch (err) {
+          lastErrMsg = err?.message || '네트워크 또는 JSON 파싱 오류';
+        }
+      }
+      return { ok: false, status: lastStatus, error: lastErrMsg };
+    }
+
+    // 4. 통합 채팅 핸들러 덮어쓰기
+    window.handleChatSubmit = function (e) {
+      if (e && e.preventDefault) e.preventDefault();
+      const input = document.getElementById('chatInput');
+      if (!input) return false;
+      const text = input.value.trim();
+      if (!text) return false;
+
+      // 게임 명령어면 기존 핸들러로 넘김
+      if (isGenuineGameCommand(text)) {
+        return _prevHandleChatV18(e);
+      }
+
+      input.value = '';
+      const isEng = !/[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(text) && /[a-zA-Z]/.test(text);
+
+      appendLocalChat(appState.myName, text, 'me');
+      if (!appState.inRestroom && !appState.inConvenienceStore) {
+        showSeatSpeechBubble('me', text);
+      }
+
+      sendMultiplayerEvent({ type: 'CHAT_MSG', sender: appState.myName, text, kind: 'other' });
+      renderAllVisuals();
+
+      if (!appState.aiChatEnabled) {
+        showToastMsg('🔇 현재 [AI대화 OFF] 상태입니다! 상단 버튼을 눌러 켜면 친구들이 대답합니다.');
+        return false;
+      }
+
+      const aiSeats = getSeatedCompanions()
+        .map((p, idx) => (p && p.isAI ? { p, seat: idx + 1 } : null))
+        .filter(Boolean);
+
+      if (aiSeats.length === 0) {
+        appendLocalChat('시스템', '💡 현재 자리에 AI 친구가 없어요. 상단 [👥 AI 채움] 또는 [🔄 빈자리 복구]를 눌러보세요!', 'system');
+        return false;
+      }
+
+      v18Memory.history.push({ speaker: appState.myName, text });
+      if (v18Memory.history.length > 16) v18Memory.history.shift();
+
+      function deliver(replyArr) {
+        replyArr.slice(0, 2).forEach((r, idx) => {
+          setTimeout(() => {
+            // AI가 이름이나 좌석 번호를 살짝 틀려도 현재 착석된 멤버와 정확히 매칭
+            const byName = aiSeats.find(s => r.name && (s.p.shortName === r.name || r.name.includes(s.p.shortName)));
+            const bySeat = aiSeats.find(s => s.seat === Number(r.seat));
+            const target = byName || bySeat || aiSeats[0];
+
+            const msgText = String(r.text || '').trim();
+            if (!msgText) return;
+
+            if (!appState.inRestroom && !appState.inConvenienceStore) {
+              showSeatSpeechBubble(target.seat, msgText);
+            }
+            appendLocalChat(target.p.shortName, msgText, 'other');
+            v18Memory.history.push({ speaker: target.p.shortName, text: msgText });
+            if (v18Memory.history.length > 16) v18Memory.history.shift();
+          }, 350 + idx * 850);
+        });
+      }
+
+      const activeKey = (appState.geminiApiKey || '').trim();
+      if (!activeKey) {
+        deliver(buildCleanFallbackReply(text, aiSeats, isEng));
+        return false;
+      }
+
+      // Gemini API 호출 중 표시
+      const feed = document.getElementById('chatFeed');
+      let typingEl = document.getElementById('v18AiTypingRow');
+      if (!typingEl && feed) {
+        typingEl = document.createElement('div');
+        typingEl.id = 'v18AiTypingRow';
+        typingEl.className = 'ai-typing-indicator';
+        typingEl.textContent = `💬 ${aiSeats.map(s => s.p.shortName).join('·')}님이 대답을 적는 중...`;
+        feed.appendChild(typingEl);
+        feed.scrollTop = feed.scrollHeight;
+      }
+
+      (async () => {
+        const venueDesc = appState.isParisMode
+          ? '3차 프랑스 파리 에펠탑 루프탑 와인 살롱 (스테이크, 크루아상, 치즈 플래터, 에끌레어, 몽블랑, 보르도 와인, 샴페인)'
+          : appState.isChristmasMode
+            ? '2차 눈 내리는 광안리 크리스마스 밤바다 포장마차 (대방어회, 김치수제비, 마라탕, 계란말이, 소주, 맥주)'
+            : '1차 부산 광안리 밤바다 포장마차 (대방어회, 아귀간 소금김밥, 김치수제비, 해물컵라면, 참이슬, 맥주)';
+
+        const seatDesc = aiSeats
+          .map(s => `- seat: ${s.seat}, name: "${s.p.shortName}", 정보: ${CHAR_PERSONAS_V18[s.p.style] || s.p.name}`)
+          .join('\n');
+
+        const systemInstruction = `
+너는 지금 사용자("${appState.myName}")와 술자리에서 대화 중인 친한 친구들 역할이다.
+[현재 상황]
+- 장소: ${venueDesc}
+- 현재 취기 게이지: ${appState.drunkPct}%
+- 테이블에 같이 앉은 친구들:
+${seatDesc}
+
+[절대 지켜야 할 대화 규칙]
+1. 사용자의 마지막 말의 의도, 질문, 감정을 정확히 이해하고 거기에 직접 맞물리는 대답을 해라. 절대 딴소리하거나 동문서답하지 마라.
+2. AI 비서/상담원 말투("~하셨군요!", "무엇이든 물어보세요", "더 자세히 이야기해 주세요")를 절대 쓰지 마라. 실제 20~30대 친한 친구들이 술자리/카톡에서 쓰는 자연스러운 구어체 반말로 말하라 (유이만 가벼운 존댓말/반말 믹스).
+3. 한 번에 1명(또는 자연스러운 티키타카가 필요할 때만 2명)이 각 1~2문장으로 짧고 재치 있게 대답하라.
+4. 특정 친구 이름을 부르면 반드시 그 친구가 대답하라.
+5. ${isEng ? '사용자가 영어로 말했으므로 반드시 자연스러운 구어체 영어(English)로 대답하라.' : '사용자가 한국어로 말했으므로 자연스러운 한국어로 대답하라.'}
+6. 반드시 순수 JSON 배열 형식으로만 출력하라: [{"seat": 숫자, "name": "친구이름", "text": "대사"}]
+        `.trim();
+
+        const transcript = v18Memory.history.map(h => `${h.speaker}: ${h.text}`).join('\n');
+        const userPrompt = `[최근 대화 흐름]\n${transcript}\n\n방금 ${appState.myName}님이 "${text}"라고 말했습니다. 문맥에 딱 맞게 친구들이 답해주세요.`;
+
+        const result = await callGeminiWithFallback(activeKey, systemInstruction, userPrompt);
+
+        const tEl = document.getElementById('v18AiTypingRow');
+        if (tEl) tEl.remove();
+
+        if (result.ok) {
+          deliver(result.replies);
+        } else {
+          appendLocalChat('시스템', `⚠️ Gemini AI 호출 실패 (${result.status || '오류'}: ${result.error || 'API 키/네트워크 확인 필요'}). [🧠 AI두뇌]에서 API 키를 확인해 주세요.`, 'system');
+          deliver(buildCleanFallbackReply(text, aiSeats, isEng));
+        }
+      })();
+
+      return false;
+    };
+
+    const chatFormEl = document.getElementById('chatForm');
+    if (chatFormEl) {
+      chatFormEl.onsubmit = function (ev) { return window.handleChatSubmit(ev); };
+    }
+  })();
+</script>
 </body>
 </html>
